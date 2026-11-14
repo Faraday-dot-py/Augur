@@ -11,6 +11,7 @@
 #SBATCH --requeue
 #SBATCH --nice=0
 #SBATCH --signal=B:TERM@120
+#SBATCH --open-mode=append
 #SBATCH --output=augur-gns-style-message-passing-baseline-3-layers-%j.log
 # Pre-registration: docs/debugging/experiment-log.md 2026-11-14 gns-style-message-passing-baseline-3-layers.
 # EPOCHS is cut from 50 to 30 to fit the 1 GPU-hour class-project budget (unroll switches at epochs 6 and 18, lr drop at 24).
