@@ -56,8 +56,8 @@ class ConstantVelocity:
 
 
 def load_gns(ckpt, n, device):
-    from model.gns_baseline import load_gns_model
-    return load_gns_model(ckpt, n, device)
+    from model.gns_baseline import load_gns_baseline
+    return load_gns_baseline(ckpt, n, device)
 
 
 def build(kind, ckpt, n, device):
@@ -124,7 +124,7 @@ def save_cached(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(obj, f)
+        json.dump(obj, f, default=lambda o: o.item() if hasattr(o, "item") else o.tolist())
     os.replace(tmp, path)
 
 
