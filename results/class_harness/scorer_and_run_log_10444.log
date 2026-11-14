@@ -1,0 +1,133 @@
+balls-4-box-20 4738 0 cached
+balls-4-box-20 4738 1 cached
+balls-4-box-20 4738 2 cached
+balls-4-box-20 4738 3 cached
+balls-4-box-20 4738 4 cached
+balls-4-box-20 4738 5 cached
+balls-4-box-20 4738 6 cached
+balls-4-box-20 4738 7 cached
+balls-4-box-20 4738 8 cached
+balls-4-box-20 4738 9 cached
+balls-4-box-20 4738 10 cached
+balls-4-box-20 4738 11 cached
+balls-4-box-20 9000 0 cached
+balls-4-box-20 9000 1 cached
+balls-4-box-20 9000 2 cached
+balls-4-box-20 9000 3 cached
+balls-4-box-20 9000 4 cached
+balls-4-box-20 9000 5 cached
+balls-4-box-20 9000 6 cached
+balls-4-box-20 9000 7 cached
+balls-4-box-20 9000 8 cached
+balls-4-box-20 9000 9 cached
+balls-4-box-20 9000 10 cached
+balls-4-box-20 9000 11 cached
+balls-4-box-20 12000 0 cached
+balls-4-box-20 12000 1 cached
+balls-4-box-20 12000 2 cached
+balls-4-box-20 12000 3 cached
+balls-4-box-20 12000 4 cached
+balls-4-box-20 12000 5 cached
+balls-4-box-20 12000 6 cached
+balls-4-box-20 12000 7 cached
+balls-4-box-20 12000 8 cached
+balls-4-box-20 12000 9 cached
+balls-4-box-20 12000 10 cached
+balls-4-box-20 12000 11 cached
+balls-100-box-100 4738 0 cached
+balls-100-box-100 4738 1 cached
+balls-100-box-100 4738 2 cached
+balls-100-box-100 4738 3 cached
+balls-100-box-100 4738 4 cached
+balls-100-box-100 4738 5 cached
+balls-100-box-100 4738 6 cached
+balls-100-box-100 4738 7 cached
+balls-100-box-100 4738 8 cached
+balls-100-box-100 4738 9 cached
+balls-100-box-100 4738 10 cached
+balls-100-box-100 4738 11 cached
+balls-100-box-100 9000 0 cached
+balls-100-box-100 9000 1 cached
+balls-100-box-100 9000 2 cached
+balls-100-box-100 9000 3 cached
+balls-100-box-100 9000 4 cached
+balls-100-box-100 9000 5 cached
+balls-100-box-100 9000 6 cached
+balls-100-box-100 9000 7 cached
+balls-100-box-100 9000 8 cached
+balls-100-box-100 9000 9 cached
+balls-100-box-100 9000 10 cached
+balls-100-box-100 9000 11 cached
+balls-100-box-100 12000 0 cached
+balls-100-box-100 12000 1 cached
+balls-100-box-100 12000 2 cached
+balls-100-box-100 12000 3 cached
+balls-100-box-100 12000 4 cached
+balls-100-box-100 12000 5 cached
+balls-100-box-100 12000 6 cached
+balls-100-box-100 12000 7 cached
+balls-100-box-100 12000 8 cached
+balls-100-box-100 12000 9 cached
+balls-100-box-100 12000 10 cached
+balls-100-box-100 12000 11 cached
+done
+{
+ "verdict": "PASS",
+ "rows": [
+  {
+   "seed": 4738,
+   "err@10": {
+    "cons": 0.30980586508909863,
+    "gns": 1.2279321948687236,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.06706844250553025,
+    "gns": 0.743282731976668,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.16247222013771534,
+    "gns": 1.3060272286335628
+   }
+  },
+  {
+   "seed": 9000,
+   "err@10": {
+    "cons": 0.24980853125452995,
+    "gns": 1.0119409412145615,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.10285216977594809,
+    "gns": 0.7710850638636345,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.2495711309214433,
+    "gns": 1.603428413470586
+   }
+  },
+  {
+   "seed": 12000,
+   "err@10": {
+    "cons": 0.2584053849180539,
+    "gns": 1.0414897402127583,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.06667866940688003,
+    "gns": 0.714272415639939,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.24606295488774776,
+    "gns": 1.405964473883311
+   }
+  }
+ ],
+ "cons": "cons-pure-100",
+ "gns": "gns-style",
+ "results": "results/class_harness/class_harness_results.json"
+}
+ALLDONE
