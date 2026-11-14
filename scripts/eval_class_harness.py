@@ -120,11 +120,15 @@ def load_cached(path):
     return None
 
 
+def to_json(o):
+    return o.item() if hasattr(o, "item") else o.tolist()
+
+
 def save_cached(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(obj, f, default=lambda o: o.item() if hasattr(o, "item") else o.tolist())
+        json.dump(obj, f, default=to_json)
     os.replace(tmp, path)
 
 
@@ -300,7 +304,7 @@ def main():
     meta = {"scenes": args.scenes, "seeds": args.seeds, "steps": args.steps, "models": {k: list(v) for k, v in specs.items()},
             "bootstrap": {"draws": BOOT_DRAWS, "seed": BOOT_SEED}, "scenarios": {k: list(v) for k, v in SCENARIOS.items()}}
     with open(os.path.join(args.out_dir, "class_harness_results.json"), "w") as f:
-        json.dump({"meta": meta, "scenes": scenes_out, "aggregate": agg, "wall": wall, "stability": stab}, f)
+        json.dump({"meta": meta, "scenes": scenes_out, "aggregate": agg, "wall": wall, "stability": stab}, f, default=to_json)
     with open(os.path.join(args.out_dir, "class_harness_results.md"), "w") as f:
         f.write(markdown(agg, wall, stab, meta))
     print("done")
