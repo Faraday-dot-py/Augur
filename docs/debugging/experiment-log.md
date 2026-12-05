@@ -4040,3 +4040,7 @@ Training: scripts/train_gns_baseline.py, same sampler, make_scenes/scene_loss/to
 Prediction: finite 100-step rollouts; err@10 and energy drift worse than the conservative model (no force prior, no Verlet substeps, 30 epochs). Not a pass/kill for this baseline itself.
 Smoke (sandbox GPU): 7 unit tests pass; trainer SIGTERM saved state mid-epoch and --resume reproduced the interrupted epoch's loss exactly (3.8335).
 Launch: job 10423 submitted 2026-11-14 about 01:15, PENDING on QOSMaxGRESPerUser (account at 2 GPUs). Log ~/polaris_mcp_jobs/slurm-10423.out and ~/augur-gns-style-message-passing-baseline-3-layers-10423.log; checkpoints ~/augur-gns-style-message-passing-baseline-3-layers/checkpoints/gns_baseline.pt (+ .state). Resume: sbatch the same script again (full state is resumed).
+
+### 2026-12-04 -- gns-baseline-full-fifty-epochs-retrain: PRE-REGISTRATION (class project final submission)
+Change against job 10423: GNS baseline trained 50 epochs (matching the token model) instead of 30; seed 4738, same trainer, data and loss, one run, one GPU. Then the class harness is rerun from an empty cache and scored.
+Pass/kill (unchanged): PASS only if cons-pure-100 beats the GNS baseline at err@10 AND absolute energy drift at tick 100, both at 100 balls, on all of seed sets 4738, 9000, 12000. Otherwise KILL (negative result). A value that still fails: GNS err@10 equal to the token model's on any one seed set.
