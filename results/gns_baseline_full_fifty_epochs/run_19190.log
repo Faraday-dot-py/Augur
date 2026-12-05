@@ -1,0 +1,195 @@
+2026-12-04 18:42:38 START train
+generated 1200+100 scenes in 70s
+params 547458
+no checkpoint, starting fresh
+/home/adamwebb/augur-gns-baseline-full-fifty-epochs/scripts/train_gns_baseline.py:106: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  tot += float(loss)
+epoch 0 K=1 loss 8.4308 t=77s
+epoch 1 K=1 loss 8.8335 t=80s
+epoch 2 K=1 loss 9.3441 t=84s
+epoch 3 K=1 loss 7.1976 t=87s
+epoch 4 K=1 loss 8.1178 t=90s val8 39.0396
+epoch 5 K=1 loss 6.5752 t=94s
+epoch 6 K=1 loss 7.0046 t=98s
+epoch 7 K=1 loss 8.7986 t=101s
+epoch 8 K=1 loss 6.2126 t=105s
+epoch 9 K=1 loss 6.8603 t=108s val8 36.2030
+epoch 10 K=4 loss 13.4784 t=121s
+epoch 11 K=4 loss 9.8230 t=133s
+epoch 12 K=4 loss 9.9951 t=145s
+epoch 13 K=4 loss 9.3386 t=157s
+epoch 14 K=4 loss 9.8677 t=169s val8 11.9719
+epoch 15 K=4 loss 9.3274 t=181s
+epoch 16 K=4 loss 8.8304 t=193s
+epoch 17 K=4 loss 8.2561 t=205s
+epoch 18 K=4 loss 9.1276 t=217s
+epoch 19 K=4 loss 9.3029 t=229s val8 9.1842
+epoch 20 K=4 loss 8.4604 t=242s
+epoch 21 K=4 loss 8.6188 t=253s
+epoch 22 K=4 loss 8.4777 t=265s
+epoch 23 K=4 loss 8.4031 t=277s
+epoch 24 K=4 loss 8.0261 t=289s val8 9.5107
+epoch 25 K=4 loss 8.2912 t=302s
+epoch 26 K=4 loss 8.3253 t=314s
+epoch 27 K=4 loss 8.3894 t=326s
+epoch 28 K=4 loss 8.2550 t=338s
+epoch 29 K=4 loss 8.4521 t=350s val8 9.0610
+epoch 30 K=8 loss 13.1980 t=373s
+epoch 31 K=8 loss 12.4791 t=396s
+epoch 32 K=8 loss 12.7518 t=419s
+epoch 33 K=8 loss 13.2030 t=442s
+epoch 34 K=8 loss 12.7990 t=465s val8 8.6475
+epoch 35 K=8 loss 12.4804 t=488s
+epoch 36 K=8 loss 12.3029 t=511s
+epoch 37 K=8 loss 12.6125 t=534s
+epoch 38 K=8 loss 13.6215 t=557s
+epoch 39 K=8 loss 12.1350 t=580s val8 9.0999
+epoch 40 K=8 loss 11.7206 t=604s
+epoch 41 K=8 loss 11.9306 t=627s
+epoch 42 K=8 loss 11.5936 t=649s
+epoch 43 K=8 loss 11.2093 t=672s
+epoch 44 K=8 loss 11.3384 t=695s val8 7.9731
+epoch 45 K=8 loss 11.2162 t=719s
+epoch 46 K=8 loss 10.5880 t=742s
+epoch 47 K=8 loss 11.3886 t=765s
+epoch 48 K=8 loss 11.1891 t=787s
+epoch 49 K=8 loss 11.2624 t=810s val8 7.6595
+saved checkpoints/gns_baseline.pt
+2026-12-04 18:56:18 DONE train
+2026-12-04 18:56:18 START evaluate
+balls-4-box-20 4738 0 computed
+balls-4-box-20 4738 1 computed
+balls-4-box-20 4738 2 computed
+balls-4-box-20 4738 3 computed
+balls-4-box-20 4738 4 computed
+balls-4-box-20 4738 5 computed
+balls-4-box-20 4738 6 computed
+balls-4-box-20 4738 7 computed
+balls-4-box-20 4738 8 computed
+balls-4-box-20 4738 9 computed
+balls-4-box-20 4738 10 computed
+balls-4-box-20 4738 11 computed
+balls-4-box-20 9000 0 computed
+balls-4-box-20 9000 1 computed
+balls-4-box-20 9000 2 computed
+balls-4-box-20 9000 3 computed
+balls-4-box-20 9000 4 computed
+balls-4-box-20 9000 5 computed
+balls-4-box-20 9000 6 computed
+balls-4-box-20 9000 7 computed
+balls-4-box-20 9000 8 computed
+balls-4-box-20 9000 9 computed
+balls-4-box-20 9000 10 computed
+balls-4-box-20 9000 11 computed
+balls-4-box-20 12000 0 computed
+balls-4-box-20 12000 1 computed
+balls-4-box-20 12000 2 computed
+balls-4-box-20 12000 3 computed
+balls-4-box-20 12000 4 computed
+balls-4-box-20 12000 5 computed
+balls-4-box-20 12000 6 computed
+balls-4-box-20 12000 7 computed
+balls-4-box-20 12000 8 computed
+balls-4-box-20 12000 9 computed
+balls-4-box-20 12000 10 computed
+balls-4-box-20 12000 11 computed
+balls-100-box-100 4738 0 computed
+balls-100-box-100 4738 1 computed
+balls-100-box-100 4738 2 computed
+balls-100-box-100 4738 3 computed
+balls-100-box-100 4738 4 computed
+balls-100-box-100 4738 5 computed
+balls-100-box-100 4738 6 computed
+balls-100-box-100 4738 7 computed
+balls-100-box-100 4738 8 computed
+balls-100-box-100 4738 9 computed
+balls-100-box-100 4738 10 computed
+balls-100-box-100 4738 11 computed
+balls-100-box-100 9000 0 computed
+balls-100-box-100 9000 1 computed
+balls-100-box-100 9000 2 computed
+balls-100-box-100 9000 3 computed
+balls-100-box-100 9000 4 computed
+balls-100-box-100 9000 5 computed
+balls-100-box-100 9000 6 computed
+balls-100-box-100 9000 7 computed
+balls-100-box-100 9000 8 computed
+balls-100-box-100 9000 9 computed
+balls-100-box-100 9000 10 computed
+balls-100-box-100 9000 11 computed
+balls-100-box-100 12000 0 computed
+balls-100-box-100 12000 1 computed
+balls-100-box-100 12000 2 computed
+balls-100-box-100 12000 3 computed
+balls-100-box-100 12000 4 computed
+balls-100-box-100 12000 5 computed
+balls-100-box-100 12000 6 computed
+balls-100-box-100 12000 7 computed
+balls-100-box-100 12000 8 computed
+balls-100-box-100 12000 9 computed
+balls-100-box-100 12000 10 computed
+balls-100-box-100 12000 11 computed
+done
+2026-12-04 18:58:51 DONE evaluate
+{
+ "verdict": "PASS",
+ "rows": [
+  {
+   "seed": 4738,
+   "err@10": {
+    "cons": 0.30980586508909863,
+    "gns": 1.2145310640335083,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.070978873801332,
+    "gns": 0.7762225718773905,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.16247222013771534,
+    "gns": 1.6693973590930302
+   }
+  },
+  {
+   "seed": 9000,
+   "err@10": {
+    "cons": 0.24980853125452995,
+    "gns": 1.0367302844921749,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.09522004442247435,
+    "gns": 0.8110996259456901,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.2495711309214433,
+    "gns": 1.933464840054512
+   }
+  },
+  {
+   "seed": 12000,
+   "err@10": {
+    "cons": 0.2584053849180539,
+    "gns": 1.0391314427057903,
+    "cons_wins": true
+   },
+   "abs_energy_drift@100": {
+    "cons": 0.050386758700510854,
+    "gns": 0.7519560682594203,
+    "cons_wins": true
+   },
+   "info_err@10_4balls": {
+    "cons": 0.24606295488774776,
+    "gns": 1.383847989141941
+   }
+  }
+ ],
+ "cons": "cons-pure-100",
+ "gns": "gns-style",
+ "results": "results/class_harness/class_harness_results.json"
+}
+2026-12-04 18:58:51 DONE score (exit 0: 0 PASS, 1 KILL)
+2026-12-04 18:58:51 ALLDONE
