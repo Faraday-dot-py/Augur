@@ -34,7 +34,7 @@ Accuracy against the reference matters most, ahead of video quality and particle
 
 ## Scenes
 - impact: two aggregates colliding, speeds from sticking to shattering, no central body.
-- star-disk: star plus a disk of gas and solid particles.
+- star-disk: star plus a disk of gas and solid particles, seeded with a few small clumps among loose particles.
 - black-hole-gas: black hole plus gas disk.
 
 ## Learned model
@@ -61,6 +61,9 @@ Accuracy against the reference matters most, ahead of video quality and particle
 - Contact: error in largest-fragment mass fraction vs reference. Pass <= 0.10, kill > 0.25.
 - Star-disk and black-hole-gas: L1 error of the radial mass profile (fraction of total mass) at the final tick.
   Pass <= 0.10, kill > 0.30. Star-disk also: largest-clump mass within 25% of reference (kill > 60%).
+- Star-disk growth (Adam, 2026-12-08): in the reference the largest clump must at least double in mass, or the scene is not
+  valid for scoring; the model is then held to the largest-clump line above.
+- A stage that does not pass gets up to two separate fix attempts, then work stops and Adam gets the results (2026-12-08).
 - Every learned arm must also beat the same model with the new pair term switched off.
 
 ## Calls made by Claude after the builder check (correct any)
