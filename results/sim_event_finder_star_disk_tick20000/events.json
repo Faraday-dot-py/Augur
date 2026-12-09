@@ -1,0 +1,529 @@
+{
+ "source": "/home/awebb/polaris-mcp-files/clump_disk/video_frames_20000.npz",
+ "params": {
+  "h": 1.5,
+  "contact_range": 0.6,
+  "core_neighbours": 100,
+  "min_clump": 5,
+  "escape_factor": 2.0,
+  "smooth_sigma": 2.0,
+  "z_threshold": 5.0,
+  "min_gap": 8,
+  "onset_gap": 60,
+  "onset_min_run": 3,
+  "onset_sustain": 10,
+  "envelope_frames": 16,
+  "save_every": 30
+ },
+ "series_escape_radius": 239.0313720703125,
+ "events": [
+  {
+   "frame": 9,
+   "tick": 270,
+   "kind": "clump-formation",
+   "raw": 0.0017012750792662458,
+   "z": 5.750532629170349,
+   "strength": 0.0,
+   "xy": [
+    -104.33389282226562,
+    9.505043029785156
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 19,
+   "tick": 570,
+   "kind": "clump-merger",
+   "raw": 6.298847663375975,
+   "z": 57.69105737364892,
+   "strength": 0.9230769230769231,
+   "xy": [
+    -71.45052337646484,
+    -80.28741455078125
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 32,
+   "tick": 960,
+   "kind": "clump-merger",
+   "raw": 6.478295557657914,
+   "z": 59.33461811965547,
+   "strength": 1.0,
+   "xy": [
+    45.77021408081055,
+    -103.27132415771484
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 37,
+   "tick": 1110,
+   "kind": "clump-formation",
+   "raw": 0.00181026830797725,
+   "z": 6.11991829719343,
+   "strength": 0.08333333333333333,
+   "xy": [
+    85.60906219482422,
+    -78.90217590332031
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 41,
+   "tick": 1230,
+   "kind": "clump-merger",
+   "raw": 4.312520844193216,
+   "z": 39.49831790566949,
+   "strength": 0.8461538461538461,
+   "xy": [
+    21.79254150390625,
+    -100.77482604980469
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 54,
+   "tick": 1620,
+   "kind": "clump-formation",
+   "raw": 0.007154414853146749,
+   "z": 24.231604361975293,
+   "strength": 0.4166666666666667,
+   "xy": [
+    10.449681282043457,
+    71.3850326538086
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 54,
+   "tick": 1620,
+   "kind": "clump-merger",
+   "raw": 2.3531080656344647,
+   "z": 21.55208375815119,
+   "strength": 0.7692307692307693,
+   "xy": [
+    10.449681282043457,
+    71.3850326538086
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 62,
+   "tick": 1860,
+   "kind": "clump-merger",
+   "raw": 2.3205005683599618,
+   "z": 21.25343214810952,
+   "strength": 0.6923076923076923,
+   "xy": [
+    -61.533546447753906,
+    33.87789535522461
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 64,
+   "tick": 1920,
+   "kind": "clump-formation",
+   "raw": 0.008551926414446121,
+   "z": 28.967868694590926,
+   "strength": 0.5833333333333334,
+   "xy": [
+    -67.24330139160156,
+    12.41054916381836
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 78,
+   "tick": 2340,
+   "kind": "clump-merger",
+   "raw": 0.9516964442169689,
+   "z": 8.716574379922674,
+   "strength": 0.5384615384615384,
+   "xy": [
+    44.62928771972656,
+    -51.695560455322266
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 84,
+   "tick": 2520,
+   "kind": "clump-formation",
+   "raw": 0.0025780830771728446,
+   "z": 8.722096201192597,
+   "strength": 0.16666666666666666,
+   "xy": [
+    71.63201141357422,
+    6.884733200073242
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 94,
+   "tick": 2820,
+   "kind": "clump-formation",
+   "raw": 0.012324390878580612,
+   "z": 41.75301436517664,
+   "strength": 0.8333333333333334,
+   "xy": [
+    -100.60518646240234,
+    -49.63319778442383
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 94,
+   "tick": 2820,
+   "kind": "clump-merger",
+   "raw": 1.3096050228859557,
+   "z": 11.994654030359392,
+   "strength": 0.6153846153846154,
+   "xy": [
+    -100.60518646240234,
+    -49.63319778442383
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 116,
+   "tick": 3480,
+   "kind": "clump-merger",
+   "raw": 0.679979277052896,
+   "z": 6.2279206581614055,
+   "strength": 0.15384615384615385,
+   "xy": [
+    57.803489685058594,
+    -104.1633071899414
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 134,
+   "tick": 4020,
+   "kind": "clump-merger",
+   "raw": 0.8240852587468687,
+   "z": 7.5477853226351534,
+   "strength": 0.38461538461538464,
+   "xy": [
+    100.47640228271484,
+    28.07863426208496
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 142,
+   "tick": 4260,
+   "kind": "clump-formation",
+   "raw": 0.0095168845730245,
+   "z": 32.23817932063819,
+   "strength": 0.6666666666666666,
+   "xy": [
+    39.14493942260742,
+    81.84233093261719
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 142,
+   "tick": 4260,
+   "kind": "ejection-burst",
+   "raw": 63.69511491442499,
+   "z": 31.09814295441098,
+   "strength": 0.75,
+   "xy": [
+    67.8927993774414,
+    -9.64522933959961
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 154,
+   "tick": 4620,
+   "kind": "clump-merger",
+   "raw": 0.7223383045598901,
+   "z": 6.615886396784812,
+   "strength": 0.23076923076923078,
+   "xy": [
+    -72.3547592163086,
+    53.19227600097656
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 159,
+   "tick": 4770,
+   "kind": "clump-formation",
+   "raw": 0.008475751933548317,
+   "z": 28.709708056122693,
+   "strength": 0.5,
+   "xy": [
+    -93.94181823730469,
+    5.1704277992248535
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 168,
+   "tick": 5040,
+   "kind": "clump-formation",
+   "raw": 0.006733340078058331,
+   "z": 22.804552526524887,
+   "strength": 0.3333333333333333,
+   "xy": [
+    -60.63364028930664,
+    -71.39773559570312
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 196,
+   "tick": 5880,
+   "kind": "clump-formation",
+   "raw": 0.011116257626295107,
+   "z": 37.65856635465245,
+   "strength": 0.75,
+   "xy": [
+    19.389373779296875,
+    75.67356872558594
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 201,
+   "tick": 6030,
+   "kind": "clump-merger",
+   "raw": 0.6059269567494583,
+   "z": 5.549676495484242,
+   "strength": 0.0,
+   "xy": [
+    -32.38765335083008,
+    75.70714569091797
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 207,
+   "tick": 6210,
+   "kind": "clump-formation",
+   "raw": 0.023359601965772556,
+   "z": 79.15211582703252,
+   "strength": 1.0,
+   "xy": [
+    -80.07720184326172,
+    39.79727554321289
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 236,
+   "tick": 7080,
+   "kind": "ejection-burst",
+   "raw": 27.489406588662252,
+   "z": 13.065264243917376,
+   "strength": 0.0,
+   "xy": [
+    -26.570356369018555,
+    135.42160034179688
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 255,
+   "tick": 7650,
+   "kind": "density-spike",
+   "raw": 20.35980956731741,
+   "z": 5.682000049936502,
+   "strength": 0.0,
+   "xy": [
+    0.16084112226963043,
+    -3.8199050426483154
+   ],
+   "few_events": true
+  },
+  {
+   "frame": 277,
+   "tick": 8310,
+   "kind": "core-collapse-onset",
+   "raw": 1481.9781461184498,
+   "z": 25.086891022614616,
+   "strength": 1.0,
+   "xy": [
+    3.500626802444458,
+    -58.2945556640625
+   ],
+   "few_events": true
+  },
+  {
+   "frame": 300,
+   "tick": 9000,
+   "kind": "density-spike",
+   "raw": 82.5135822579384,
+   "z": 25.086891022614616,
+   "strength": 1.0,
+   "xy": [
+    68.21671295166016,
+    12.713201522827148
+   ],
+   "few_events": true
+  },
+  {
+   "frame": 302,
+   "tick": 9060,
+   "kind": "ejection-burst",
+   "raw": 49.59053270139563,
+   "z": 24.073112038809203,
+   "strength": 0.5,
+   "xy": [
+    -94.35033416748047,
+    190.7430877685547
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 329,
+   "tick": 9870,
+   "kind": "clump-formation",
+   "raw": 0.006261187948670428,
+   "z": 21.204395968314202,
+   "strength": 0.25,
+   "xy": [
+    -87.33651733398438,
+    -36.28670120239258
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 340,
+   "tick": 10200,
+   "kind": "clump-merger",
+   "raw": 0.9157654423957989,
+   "z": 8.387482838368104,
+   "strength": 0.46153846153846156,
+   "xy": [
+    -13.90255069732666,
+    -95.66856384277344
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 498,
+   "tick": 14940,
+   "kind": "clump-merger",
+   "raw": 0.793499414973355,
+   "z": 7.267650008644481,
+   "strength": 0.3076923076923077,
+   "xy": [
+    -61.991939544677734,
+    -45.21310043334961
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 535,
+   "tick": 16050,
+   "kind": "ejection-burst",
+   "raw": 32.87367837339606,
+   "z": 15.74699385309475,
+   "strength": 0.25,
+   "xy": [
+    191.79568481445312,
+    421.4472351074219
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 549,
+   "tick": 16470,
+   "kind": "clump-formation",
+   "raw": 0.014923500000200703,
+   "z": 50.56157679156515,
+   "strength": 0.9166666666666666,
+   "xy": [
+    -73.4337387084961,
+    -4.53468656539917
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 604,
+   "tick": 18120,
+   "kind": "ejection-burst",
+   "raw": 166.70359041117237,
+   "z": 82.40329428779718,
+   "strength": 1.0,
+   "xy": [
+    319.85272216796875,
+    311.1282958984375
+   ],
+   "few_events": false
+  },
+  {
+   "frame": 662,
+   "tick": 19860,
+   "kind": "clump-merger",
+   "raw": 0.6728152004373155,
+   "z": 6.162304980954005,
+   "strength": 0.07692307692307693,
+   "xy": [
+    -29.473337173461914,
+    96.06047821044922
+   ],
+   "few_events": false
+  }
+ ],
+ "summary": {
+  "per_kind": {
+   "density-spike": {
+    "count": 2,
+    "few_events": true,
+    "raw_min": 20.35980956731741,
+    "raw_median": 51.436695912627904,
+    "raw_max": 82.5135822579384,
+    "strength_min": 0.0,
+    "strength_max": 1.0
+   },
+   "ejection-burst": {
+    "count": 5,
+    "few_events": false,
+    "raw_min": 27.489406588662252,
+    "raw_median": 49.59053270139563,
+    "raw_max": 166.70359041117237,
+    "strength_min": 0.0,
+    "strength_max": 1.0
+   },
+   "clump-formation": {
+    "count": 13,
+    "few_events": false,
+    "raw_min": 0.0017012750792662458,
+    "raw_median": 0.008475751933548317,
+    "raw_max": 0.023359601965772556,
+    "strength_min": 0.0,
+    "strength_max": 1.0
+   },
+   "clump-merger": {
+    "count": 14,
+    "few_events": false,
+    "raw_min": 0.6059269567494583,
+    "raw_median": 0.9337309433063838,
+    "raw_max": 6.478295557657914,
+    "strength_min": 0.0,
+    "strength_max": 1.0
+   },
+   "core-collapse-onset": {
+    "count": 1,
+    "few_events": true,
+    "raw_min": 1481.9781461184498,
+    "raw_median": 1481.9781461184498,
+    "raw_max": 1481.9781461184498,
+    "strength_min": 1.0,
+    "strength_max": 1.0
+   }
+  },
+  "n_events": 35,
+  "video_seconds": 83.275,
+  "events_per_minute": 25.217652356649655,
+  "too_loose_sanity_flag": true
+ }
+}
