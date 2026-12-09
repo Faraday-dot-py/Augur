@@ -32,9 +32,6 @@ REVERB_S = 1.8
 REVERB_MIX = 0.7
 LONG_FRACTION = 0.25
 SHORT_S = 1.0
-sm.LAYER_GAIN["body"] = 0.5
-sm.LAYER_DECAY["body"] = 0.5
-sm.LAYER_ATTACK["body"] = 0.01
 
 
 def find_bodies(pos):
@@ -346,7 +343,9 @@ def reverb_ir(sr, rng):
     return rng.normal(size=(n, 2)) * np.exp(-6.9 * t / REVERB_S)[:, None] / np.sqrt(sr * 0.05)
 
 
-def render_voices(events, sr, duration, seed=4738):
+def render_voices(events, sr, duration, seed=4738, synth="classic"):
+    if synth == "modern":
+        return sm.render_modern(events, sr, duration, seed)
     n_out = int(round(duration * sr))
     dry, wet = np.zeros((n_out, 2)), np.zeros((n_out, 2))
     for start, dur, midi, vel, layer, pan, bright, vib, depth in events:
@@ -374,11 +373,11 @@ def render_voices(events, sr, duration, seed=4738):
     return dry + tail
 
 
-def body_audio(analysis, fps, interp, sr, duration, seed=4738, gain_db=-4.0):
+def body_audio(analysis, fps, interp, sr, duration, seed=4738, gain_db=-4.0, synth="classic"):
     saved_fps = fps / interp
     bars = phrase_bars(mean_rank1_seconds(analysis, saved_fps))
     events = voice_events(analysis, saved_fps, bars, seed)
-    audio = render_voices(events, sr, duration, seed)
+    audio = render_voices(events, sr, duration, seed, synth)
     if not events:
         return audio, events, bars
     return sm.normalise_loudness(audio, sr, target_db=-20.0 + gain_db), events, bars

@@ -1,0 +1,51 @@
+02:43:51 START load
+02:43:52 DONE load
+02:43:52 INFO 1 snapshot files, 667 saved frames (single file)
+02:43:52 START axes
+02:43:58 DONE axes
+02:44:15 START detect events
+02:44:16 DONE detect events
+02:44:16 INFO scene occupancy {'calm-drift': 0.802, 'gathering': 0.0, 'collapse': 0.082, 'ejection-scatter': 0.105, 'neutral': 0.012}, mean blend 0.342
+02:44:16 INFO 5 events, 3.6 per minute
+02:44:16 INFO event density-spike at 31.750 s (video frame 1270), strength 1.00
+02:44:16 INFO event ejection-burst at 36.625 s (video frame 1465), strength 0.33
+02:44:16 INFO event ejection-burst at 59.875 s (video frame 2395), strength 0.67
+02:44:16 INFO event density-spike at 69.500 s (video frame 2780), strength 0.50
+02:44:16 INFO event ejection-burst at 71.375 s (video frame 2855), strength 1.00
+02:44:16 START note events
+02:44:16 DONE note events
+02:44:16 INFO 89 events, 83.275 s
+02:44:16 START render
+02:44:21 DONE render
+02:44:21 START bodies
+02:47:06 DONE bodies
+02:47:06 INFO bodies per frame min 5 median 16 max 39; at 9 frames {0: 5, 83: 30, 166: 16, 249: 15, 333: 15, 416: 16, 499: 14, 582: 15, 666: 13}
+02:47:06 INFO fraction of frames with at least 7 bodies 0.973
+02:47:06 INFO body size over all body-frames {'p10': 33.0, 'median': 75.0, 'p90': 678.0, 'max': 5411}; rank 1 size {0: 100, 83: 849, 166: 2497, 249: 4233, 333: 4332, 416: 4429, 499: 4270, 582: 5153, 666: 4895}
+02:47:06 INFO 794 distinct identities, 198 voice segments, segment seconds {'mean': 2.92739898989899, 'median': 0.375, 'min': 0.125, 'max': 83.375}
+02:47:06 INFO rank 1: spells 17 mean 39.2 frames / 1177 ticks / 4.90 s, median 2.0, min 1, max 569 (71.12 s); mean without end-censored 6.1 frames; censored 1; left-censored 1; ends {'overtaken': 16, 'merged': 0, 'dissolved': 0, 'censored': 1}
+02:47:06 INFO rank 2: spells 27 mean 24.7 frames / 741 ticks / 3.09 s, median 2.0, min 1, max 459 (57.38 s); mean without end-censored 8.0 frames; censored 1; left-censored 1; ends {'overtaken': 25, 'merged': 1, 'dissolved': 0, 'censored': 1}
+02:47:06 INFO rank 3: spells 59 mean 11.3 frames / 339 ticks / 1.41 s, median 2.0, min 1, max 164 (20.50 s); mean without end-censored 8.7 frames; censored 1; left-censored 1; ends {'overtaken': 57, 'merged': 1, 'dissolved': 0, 'censored': 1}
+02:47:06 INFO rank 4: spells 85 mean 7.8 frames / 235 ticks / 0.98 s, median 2.0, min 1, max 117 (14.62 s); mean without end-censored 6.5 frames; censored 1; left-censored 1; ends {'overtaken': 80, 'merged': 4, 'dissolved': 0, 'censored': 1}
+02:47:06 INFO rank 5: spells 159 mean 4.2 frames / 126 ticks / 0.52 s, median 2.0, min 1, max 63 (7.88 s); mean without end-censored 4.2 frames; censored 1; left-censored 1; ends {'overtaken': 142, 'merged': 13, 'dissolved': 3, 'censored': 1}
+02:47:06 INFO rank 6: spells 204 mean 3.2 frames / 96 ticks / 0.40 s, median 2.0, min 1, max 63 (7.88 s); mean without end-censored 3.2 frames; censored 1; left-censored 0; ends {'overtaken': 200, 'merged': 3, 'dissolved': 0, 'censored': 1}
+02:47:06 INFO rank 7: spells 226 mean 2.9 frames / 86 ticks / 0.36 s, median 1.0, min 1, max 35 (4.38 s); mean without end-censored 2.9 frames; censored 1; left-censored 0; ends {'overtaken': 214, 'merged': 7, 'dissolved': 4, 'censored': 1}
+02:47:06 INFO rank 1 mean lifetime 4.90 s sets the phrase length: 2 bar(s) at 80 BPM
+02:47:06 START body voices
+02:47:16 DONE body voices
+02:47:16 INFO 903 body notes, phrase length 2 bar(s)
+02:47:17 INFO harmony at saved frames 0:0.000 166:0.300 333:0.447 500:0.537 666:0.162 bins [0.20089955 0.1994003  0.20089955 0.19790105 0.20089955]
+02:47:17 INFO activity at saved frames 0:0.965 166:0.610 333:0.281 500:0.180 666:0.051 bins [0.20089955 0.1994003  0.1994003  0.1994003  0.20089955]
+02:47:17 INFO airiness at saved frames 0:0.000 166:0.249 333:0.500 500:0.751 666:1.000 bins [0.20089955 0.1994003  0.1994003  0.1994003  0.20089955]
+02:47:17 INFO layers at saved frames 0:0.970 166:0.751 333:0.565 500:0.535 666:0.571 bins [0.20089955 0.1994003  0.1994003  0.1994003  0.20089955]
+02:47:17 INFO width at saved frames 0:0.000 166:0.281 333:0.505 500:0.751 666:1.000 bins [0.20089955 0.1994003  0.1994003  0.1994003  0.20089955]
+02:47:17 INFO spearman [[1.0, -0.75, 0.79, -0.95, 0.79], [-0.75, 1.0, -0.95, 0.7, -0.95], [0.79, -0.95, 1.0, -0.76, 1.0], [-0.95, 0.7, -0.76, 1.0, -0.76], [0.79, -0.95, 1.0, -0.76, 1.0]]
+02:47:17 INFO gas core count at video frames 0:0 832:0 1665:1906 2498:2556 3330:3139
+02:47:17 INFO marker times s [31.95]
+02:47:17 INFO frozen axes []; loudness range 11.9 dB over blocks above -60 dB, silent block fraction 0.00
+02:47:17 START write wav
+02:47:17 DONE write wav
+02:47:17 START mux
+02:47:22 DONE mux
+02:47:22 INFO video 83.275 s, wav 83.275 s, output 83.275 s
+02:47:22 FINISHED ok

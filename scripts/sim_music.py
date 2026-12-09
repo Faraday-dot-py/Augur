@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import uniform_filter1d
+from scipy.signal import fftconvolve, lfilter
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -48,11 +49,11 @@ CALM_SCALE = 0.35
 NEUTRAL_FLOOR = 0.2
 SCENE_MARGIN = 0.1
 LAYER_GAIN = {"drone": 0.5, "bass": 0.6, "pulse": 0.35, "arpeggio": 0.3, "bell": 0.3, "swell": 0.7, "marker_bell": 0.8,
-              "riser": 0.7, "impact_density": 0.9, "impact_ejection": 0.6}
+              "riser": 0.7, "impact_density": 0.9, "impact_ejection": 0.6, "body": 0.5}
 LAYER_DECAY = {"drone": 1e9, "bass": 0.6, "pulse": 0.15, "arpeggio": 0.3, "bell": 1.5, "swell": 1e9, "marker_bell": 3.0, "riser": 1e9,
-               "impact_density": 1.5, "impact_ejection": 0.4}
+               "impact_density": 1.5, "impact_ejection": 0.4, "body": 0.5}
 LAYER_ATTACK = {"drone": 0.8, "bass": 0.02, "pulse": 0.005, "arpeggio": 0.01, "bell": 0.005, "swell": 2.5, "marker_bell": 0.005, "riser": 1e-3,
-                "impact_density": 0.005, "impact_ejection": 0.002}
+                "impact_density": 0.005, "impact_ejection": 0.002, "body": 0.01}
 BPM = 80
 SR = 44100
 FREEZE_TOL = 1e-3
@@ -408,32 +409,135 @@ def scene_preset(scenes, i):
     return SCENE_PRESETS[SCENES[scene[i]]], float(blend[i])
 
 
-def render(events, sr, duration):
+def classic_note(layer, freq, dur, bright, sr, n):
+    release = 0.15
+    t = np.arange(n) / sr
+    attack = dur if layer == "riser" else LAYER_ATTACK[layer]
+    env = np.minimum(t / attack, 1.0) ** (2 if layer == "riser" else 1) * np.exp(-t / LAYER_DECAY[layer])
+    env = env * np.clip((dur + release - t) / release, 0.0, 1.0)
+    roll = 0.15 + 0.6 * bright
+    if layer == "riser":
+        roll = 0.1 + 0.7 * np.minimum(t / dur, 1.0)
+    if layer in ("swell", "riser"):
+        phase = 2 * np.pi * np.cumsum(freq * 2 ** (t / dur).clip(max=1.0)) / sr
+    else:
+        phase = 2 * np.pi * freq * t
+    voice = sum(roll ** k * np.sin((k + 1) * phase) for k in range(6) if freq * (k + 1) < sr / 2)
+    return env * voice
+
+
+def render(events, sr, duration, synth="classic", seed=4738):
+    if synth == "modern":
+        return normalise_loudness(render_modern(events, sr, duration, seed), sr)
     out = np.zeros((int(round(duration * sr)), 2))
     for start, dur, midi, vel, layer, pan, bright in events:
         s = int(start * sr)
         if s >= len(out):
             continue
         freq = 440.0 * 2 ** ((midi - 69) / 12)
-        release = 0.15
-        n = min(int((dur + release) * sr), len(out) - s)
-        t = np.arange(n) / sr
-        attack = dur if layer == "riser" else LAYER_ATTACK[layer]
-        env = np.minimum(t / attack, 1.0) ** (2 if layer == "riser" else 1) * np.exp(-t / LAYER_DECAY[layer])
-        env = env * np.clip((dur + release - t) / release, 0.0, 1.0)
-        roll = 0.15 + 0.6 * bright
-        if layer == "riser":
-            roll = 0.1 + 0.7 * np.minimum(t / dur, 1.0)
-        if layer in ("swell", "riser"):
-            phase = 2 * np.pi * np.cumsum(freq * 2 ** (t / dur).clip(max=1.0)) / sr
-        else:
-            phase = 2 * np.pi * freq * t
-        voice = sum(roll ** k * np.sin((k + 1) * phase) for k in range(6) if freq * (k + 1) < sr / 2)
-        mono = vel * env * voice
+        n = min(int((dur + 0.15) * sr), len(out) - s)
+        mono = vel * classic_note(layer, freq, dur, bright, sr, n)
         angle = (pan + 1) * np.pi / 4
         out[s:s + n, 0] += mono * np.cos(angle)
         out[s:s + n, 1] += mono * np.sin(angle)
     return normalise_loudness(out, sr)
+
+
+def polyblep_saw(freq, sr, phase0=0.0):
+    dt = np.broadcast_to(np.asarray(freq, float) / sr, np.shape(freq)).astype(float)
+    ph = (phase0 + np.cumsum(dt)) % 1.0
+    saw = 2 * ph - 1
+    low = ph < dt
+    high = ph > 1 - dt
+    x = np.where(low, ph / np.maximum(dt, 1e-12), 0.0)
+    y = np.where(high, (ph - 1) / np.maximum(dt, 1e-12), 0.0)
+    return saw - np.where(low, 2 * x - x * x - 1, 0.0) - np.where(high, y * y + 2 * y + 1, 0.0)
+
+
+def resonant_lowpass(x, cutoff, q, sr, block=256):
+    cut = np.broadcast_to(np.asarray(cutoff, float), x.shape)
+    out = np.empty_like(x)
+    zi = np.zeros(2)
+    for i in range(0, len(x), block):
+        fc = float(np.clip(cut[i:i + block].mean(), 40.0, 0.45 * sr))
+        w0 = 2 * np.pi * fc / sr
+        alpha = np.sin(w0) / (2 * q)
+        c = np.cos(w0)
+        b = np.array([(1 - c) / 2, 1 - c, (1 - c) / 2]) / (1 + alpha)
+        a = np.array([1.0, -2 * c / (1 + alpha), (1 - alpha) / (1 + alpha)])
+        out[i:i + block], zi = lfilter(b, a, x[i:i + block], zi=zi)
+    return out
+
+
+def pad_saw_count(bright):
+    return 3 + int(round(4 * (1 - bright)))
+
+
+def modern_note(layer, freq, dur, bright, sr, n, vib=0.0):
+    t = np.arange(n) / sr
+    release = 0.15
+    env = np.minimum(t / LAYER_ATTACK[layer], 1.0) * np.exp(-t / LAYER_DECAY[layer])
+    env = env * np.clip((dur + release - t) / release, 0.0, 1.0)
+    f = freq * 2 ** (25 * vib / 1200 * np.sin(2 * np.pi * 5.5 * t)) if vib else np.full(n, freq)
+    if layer == "drone":
+        count = pad_saw_count(bright)
+        cents = np.linspace(-1, 1, count) * 12
+        saws = sum(polyblep_saw(f * 2 ** (c / 1200), sr, 0.37 * i) for i, c in enumerate(cents)) / np.sqrt(count)
+        return env * resonant_lowpass(saws, 250 + 4500 * bright ** 2, 1.2, sr)
+    if layer == "bass":
+        drive = 1.5 + 2 * (1 - bright)
+        sub = np.sin(2 * np.pi * np.cumsum(f) / sr) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / sr)
+        return env * np.tanh(drive * sub) / np.tanh(drive)
+    if layer in ("pulse", "arpeggio", "body"):
+        saws = (polyblep_saw(f * 2 ** (-7 / 1200), sr) + polyblep_saw(f * 2 ** (7 / 1200), sr, 0.5)) / 2
+        return env * resonant_lowpass(saws, (400 + 3500 * bright) * (1 + 5 * np.exp(-t / 0.06)), 3.0, sr)
+    if layer in ("bell", "marker_bell"):
+        index = np.minimum(3.0, max((0.45 * sr / freq - 1) / 3.5, 0.0)) * np.exp(-t / 0.8)
+        return env * np.sin(2 * np.pi * np.cumsum(f) / sr + index * np.sin(2 * np.pi * np.cumsum(3.5 * f) / sr))
+    return None
+
+
+def ping_pong(bus, sr, delay_s=0.5625, feedback=0.35):
+    d = int(delay_s * sr)
+    mono = bus.sum(axis=1)
+    wet = np.zeros_like(bus)
+    for i in range(d, len(bus), d):
+        prev = slice(i - d, i)
+        size = min(d, len(bus) - i)
+        wet[i:i + size, 0] = mono[prev][:size] + feedback * wet[prev, 1][:size]
+        wet[i:i + size, 1] = feedback * wet[prev, 0][:size]
+    return wet
+
+
+def reverb_tail(bus, sr, seed=4738, rt=2.0):
+    rng = np.random.default_rng(seed)
+    n = int(rt * sr)
+    ir = rng.normal(size=(n, 2)) * np.exp(-6.9 * np.arange(n) / sr / rt)[:, None] / np.sqrt(sr * 0.05)
+    return np.stack([fftconvolve(bus[:, c], ir[:, c])[:len(bus)] for c in range(2)], axis=1)
+
+
+def render_modern(events, sr, duration, seed=4738):
+    n_out = int(round(duration * sr))
+    dry, verb, echo = (np.zeros((n_out, 2)) for _ in range(3))
+    for ev in events:
+        start, dur, midi, vel, layer, pan, bright = ev[:7]
+        s = int(start * sr)
+        if s >= n_out:
+            continue
+        freq = 440.0 * 2 ** ((midi - 69) / 12)
+        n = min(int((dur + 0.15) * sr), n_out - s)
+        mono = modern_note(layer, freq, dur, bright, sr, n, ev[7] if len(ev) > 7 else 0.0)
+        if mono is None:
+            mono = classic_note(layer, freq, dur, bright, sr, n)
+        mono = vel * mono
+        send = ev[8] if len(ev) > 8 else bright
+        angle = (pan + 1) * np.pi / 4
+        pan_gain = np.array([np.cos(angle), np.sin(angle)])
+        delay_send = 0.3 if layer in ("pulse", "arpeggio", "bell", "body") else 0.0
+        for bus, amount in ((dry, 1.0), (verb, 0.15 + 0.55 * send), (echo, delay_send)):
+            if amount:
+                bus[s:s + n] += amount * mono[:, None] * pan_gain
+    return dry + 0.8 * reverb_tail(verb, sr, seed) + ping_pong(echo, sr)
 
 
 def block_db(audio, sr, block=1.0):
@@ -546,6 +650,7 @@ def main():
     ap.add_argument("--interp", type=int, default=5)
     ap.add_argument("--events-json")
     ap.add_argument("--events-npz")
+    ap.add_argument("--synth", choices=["classic", "modern"], default="classic", help="note synthesis: classic additive or modern band-limited saws, FM bells, filters, delay and reverb")
     ap.add_argument("--bodies", action="store_true", help="add the seven-largest-bodies voice layer")
     ap.add_argument("--bodies-json", help="write the body tracker summary here")
     ap.add_argument("--lookahead-seconds", type=float, default=2.0, help="riser lead time before detected events")
@@ -581,14 +686,14 @@ def main():
     events = step("note events", lambda: note_events(axes, a.fps, a.seed, core=core, cues=cues, lookahead=a.lookahead_seconds,
                                                        scenes=(scene, blend)))
     log("INFO", f"{len(events)} events, {duration:.3f} s")
-    audio = step("render", lambda: render(events, SR, duration))
+    audio = step("render", lambda: render(events, SR, duration, a.synth, a.seed))
     if a.bodies:
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from scripts import sim_bodies
         analysis = step("bodies", lambda: sim_bodies.analyse(P, alive, typ, saved_fps=saved_fps))
         info = sim_bodies.summary(analysis, saved_fps, len(P) / saved_fps)
         sim_bodies.report(analysis, info, saved_fps)
-        layer, voice_events, bars = step("body voices", lambda: sim_bodies.body_audio(analysis, a.fps, a.interp, SR, duration, a.seed))
+        layer, voice_events, bars = step("body voices", lambda: sim_bodies.body_audio(analysis, a.fps, a.interp, SR, duration, a.seed, synth=a.synth))
         log("INFO", f"{len(voice_events)} body notes, phrase length {bars} bar(s)")
         audio = normalise_loudness(audio + layer, SR)
         if a.bodies_json:
