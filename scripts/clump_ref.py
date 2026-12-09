@@ -24,6 +24,9 @@ class Params:
     eps: float = 0.5
     r_s: float = 2.0
     capture: float = 6.0
+    barotropic: bool = False
+    rho_crit: float = 1.0
+    adiabatic_index: float = 5 / 3
 
 
 def neighbour_pairs(pos, h, alive):
@@ -84,6 +87,17 @@ def contact_acc(pos, vel, i, j, p):
     return torch.zeros_like(pos).index_add_(0, i, scalar[:, None] * n)
 
 
+def gas_density(pos, mass, i, j, p):
+    r, _ = separation(pos, i, j)
+    q = (1 - r / p.h).clamp_min(0)
+    norm = 10 / (math.pi * p.h ** 2)
+    return (mass * norm).index_add(0, i, mass[j] * norm * q ** 3)
+
+
+def barotropic_factor(rho, p):
+    return 1 + (rho / p.rho_crit) ** (p.adiabatic_index - 1)
+
+
 def gas_acc(pos, vel, mass, i, j, p):
     r, n = separation(pos, i, j)
     q = (1 - r / p.h).clamp_min(0)
@@ -91,6 +105,8 @@ def gas_acc(pos, vel, mass, i, j, p):
     rho = (mass * norm).index_add(0, i, mass[j] * norm * q ** 3)
     # a zero-mass entry gives inf here, but it never appears in a pair
     pressure_term = p.sound ** 2 / rho
+    if p.barotropic:
+        pressure_term = pressure_term * barotropic_factor(rho, p)
     approach = (-((vel[i] - vel[j]) * (pos[i] - pos[j])).sum(-1)).clamp_min(0)
     visc = p.viscosity * approach / (r ** 2 + 0.01 * p.h ** 2) * 2 / (rho[i] + rho[j])
     grad = (-3 * norm / p.h * q ** 2)[:, None] * n
