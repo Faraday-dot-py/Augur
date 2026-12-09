@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 SOLID, GAS, STAR = 0, 1, 2
-COLOURS = {SOLID: (230, 230, 230), GAS: (255, 140, 60), STAR: (255, 230, 90), STAR + 1: (80, 160, 255)}
+COLOURS = {SOLID: (255, 140, 60), GAS: (230, 230, 230), STAR: (255, 230, 90), STAR + 1: (80, 160, 255)}
 OVERLAP = (230, 60, 200)
 SAVED_PER_SECOND, INTERP, FPS, SIZE = 8, 5, 40, 1080
 

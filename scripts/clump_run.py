@@ -137,7 +137,8 @@ def render_video(out, scene, size=1080, fps=20):
     traj = np.load(out / "traj.npz")
     pos, alive, typ = traj["P"], traj["alive"], traj["typ"]
     half = (2.0 if scene == "impact" else 1.25) * np.abs(pos[0]).max()
-    colours = {SOLID: (230, 230, 230), GAS: (255, 140, 60), STAR: (255, 230, 90), STAR + 1: (80, 160, 255)}
+    colours = {SOLID: (255, 140, 60), GAS: (230, 230, 230), STAR: (255, 230, 90), STAR + 1: (80, 160, 255)}
+    overlap = (230, 60, 200)
 
     def write(path):
         ffmpeg = subprocess.Popen(
@@ -145,6 +146,7 @@ def render_video(out, scene, size=1080, fps=20):
              "-r", str(fps), "-i", "-", "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
         for t in range(len(pos)):
             image = np.zeros((size, size, 3), np.uint8)
+            covered = {SOLID: np.zeros((size, size), bool), GAS: np.zeros((size, size), bool)}
             for kind, colour in colours.items():
                 xy = pos[t][alive[t] & (typ == kind)]
                 px = ((xy * [1, -1] / half + 1) * size / 2).astype(int)
@@ -153,6 +155,9 @@ def render_video(out, scene, size=1080, fps=20):
                 for dx in range(-reach, reach + 1):
                     for dy in range(-reach, reach + 1):
                         image[px[:, 1] + dy, px[:, 0] + dx] = colour
+                        if kind in covered:
+                            covered[kind][px[:, 1] + dy, px[:, 0] + dx] = True
+            image[covered[SOLID] & covered[GAS]] = overlap
             ffmpeg.stdin.write(image.tobytes())
         ffmpeg.stdin.close()
         if ffmpeg.wait():
