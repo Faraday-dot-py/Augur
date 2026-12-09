@@ -1,5 +1,5 @@
 """Run one clumping reference scene: periodic checkpoints, saved trajectory, result.json and video.
-Usage: python scripts/clump_run.py --scene impact --n 10000 --ticks 1000 --seed 4738 --speed-ratio 2 --save-every 5 --out DIR --resume
+Usage: python scripts/clump_run.py --scene impact --n 10000 --ticks 1000 --seed 4738 --speed-ratio 2 --substeps 20 --save-every 5 --out DIR --resume
 Exit codes: 0 done or already done, 1 failure, 3 DIR holds a run with different arguments or code, 143 stopped by SIGTERM after checkpointing."""
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts import clump_ref, clump_scenes
+from scripts import clump_ref, clump_scenes, scatter_scaling_ops
 from scripts.clump_metrics import largest_clump_fraction, largest_clump_mass, radial_profile
 from scripts.clump_ref import GAS, SOLID, STAR, Params, accelerations, neighbour_pairs, step
 
@@ -37,9 +37,9 @@ def build_scene(a):
 
 
 def signature(a):
-    code = b"".join(Path(m.__file__).read_bytes() for m in (clump_ref, clump_scenes))
+    code = b"".join(Path(m.__file__).read_bytes() for m in (clump_ref, clump_scenes, scatter_scaling_ops))
     return {"scene": a.scene, "n": a.n, "ticks": a.ticks, "seed": a.seed,
-            "speed_ratio": a.speed_ratio if a.scene == "impact" else None, "save_every": a.save_every,
+            "speed_ratio": a.speed_ratio if a.scene == "impact" else None, "save_every": a.save_every, "substeps": a.substeps,
             "params": asdict(Params()), "code": hashlib.sha256(code).hexdigest()[:16]}
 
 
@@ -191,7 +191,7 @@ def simulate(a, out, stop):
 
     began, first = time.time(), tick
     while tick < a.ticks:
-        state = step(state, p)
+        state = step(state, p, substeps=a.substeps)
         tick += 1
         if not all(torch.isfinite(state[key]).all() for key in ("pos", "vel", "mass")):
             log(f"FAIL non-finite state at tick {tick}")
@@ -222,6 +222,7 @@ def main(argv=None):
     parser.add_argument("--ticks", type=int, required=True)
     parser.add_argument("--seed", type=int, default=4738)
     parser.add_argument("--speed-ratio", type=float, default=1.0)
+    parser.add_argument("--substeps", type=int, default=20)
     parser.add_argument("--save-every", type=int, default=10)
     parser.add_argument("--ckpt-every", type=int, default=200)
     parser.add_argument("--out", type=Path, required=True)

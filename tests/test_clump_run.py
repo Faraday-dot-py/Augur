@@ -136,3 +136,11 @@ def test_missing_ffmpeg_is_reported_and_rendered_on_rerun(tmp_path, monkeypatch,
     if shutil.which("ffmpeg"):
         assert clump_run.main(args(tmp_path)) == 0
         assert (tmp_path / "video.mp4").stat().st_size > 0
+
+
+def test_substeps_reach_the_integrator_and_the_signature(tmp_path):
+    assert clump_run.main(args(tmp_path / "a", extra=("--substeps", "5"))) == 0
+    assert json.loads((tmp_path / "a" / "result.json").read_text())["args"]["substeps"] == 5
+    assert clump_run.main(args(tmp_path / "a", extra=("--resume",))) == 3
+    assert clump_run.main(args(tmp_path / "b")) == 0
+    assert (final_pos(tmp_path / "a") - final_pos(tmp_path / "b")).abs().max().item() > 1e-9
