@@ -4607,3 +4607,4 @@ SUBMITTED clumping-timestep-sensitivity-at-full-size: job 20933, gpu01, RUNNING 
 ## 2026-12-08 clumping-star-disk-ten-times-longer (curiosity, requested by Adam; no pass/kill)
 Star disk, n=1e4, seed 4738, 30000 ticks (t=3000, 10x job 20912), 20 substeps, frames every 30 ticks, 1 GPU, queued afterany:20933. Script scripts/polaris_clump_star_disk_ten_times_longer.sh. Timestep adequacy at this size is still being measured (job 20933).
 2026-12-08: the 30000-tick run (job 20934) cancelled while pending, replaced at Adam's request by clumping-star-disk-100k-ticks (curiosity, same settings, 100000 ticks, t=10000, frames every 30 ticks, checkpoint every 2000, limit 12 h, script scripts/polaris_clump_star_disk_100k_ticks.sh).
+2026-12-08: job 20935 cancelled while pending and resubmitted with video snapshot export every 20000 ticks (video_frames_<tick>.npz, tested locally), mem 32G.

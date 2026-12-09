@@ -6,7 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=16G
+#SBATCH --mem=32G
 #SBATCH --time=12:00:00
 #SBATCH --dependency=afterany:20933
 #SBATCH --requeue
@@ -40,6 +40,30 @@ mkdir -p $O
 T0=$(date +%s)
 PID=
 trap 'say "signal: checkpointing"; kill -TERM $PID 2>/dev/null; wait $PID; exit 143' TERM
+cat > snapshots.py <<'PY'
+import os, sys, time, numpy as np, torch
+out, step, last = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+done = lambda mark: os.path.exists(f"{out}/video_frames_{mark}.npz")
+seen = None
+while not all(done(m) for m in range(step, last + 1, step)):
+    path = f"{out}/ckpt.pt"
+    if os.path.exists(path) and os.path.getmtime(path) != seen:
+        seen = os.path.getmtime(path)
+        c = torch.load(path, map_location="cpu", weights_only=False)
+        ticks = [int(t) for t in c["frames"]["tick"]]
+        for mark in range(step, last + 1, step):
+            if c["tick"] >= mark and not done(mark):
+                keep = sum(t <= mark for t in ticks)
+                tmp = f"{out}/tmp_video_frames_{mark}.npz"
+                np.savez_compressed(tmp, P=torch.stack(c["frames"]["P"][:keep]).numpy(),
+                                    alive=torch.stack(c["frames"]["alive"][:keep]).numpy(), typ=c["state"]["typ"].numpy())
+                os.replace(tmp, f"{out}/video_frames_{mark}.npz")
+                print(time.strftime("[%Y-%m-%dT%H:%M:%S]"), "DONE snapshot", mark, keep, "frames", flush=True)
+        del c
+    time.sleep(60)
+PY
+python snapshots.py $O/star_disk 20000 100000 &
+SNAP=$!
 say "START star_disk"
 python scripts/clump_run.py --scene star_disk --n 10000 --seed 4738 --ticks 100000 --save-every 30 --ckpt-every 2000 --out $O/star_disk --resume &
 PID=$!
@@ -47,7 +71,9 @@ wait $PID
 RC=$?
 say "total seconds $(( $(date +%s) - T0 ))"
 if [ $RC -eq 0 ] && [ -s $O/star_disk/result.json ] && [ -s $O/star_disk/traj.npz ] && [ -s $O/star_disk/ckpt.pt ]; then
-  python -c "import numpy as np; t = np.load('$O/star_disk/traj.npz'); np.savez_compressed('$O/star_disk/video_frames.npz', P=t['P'], alive=t['alive'], typ=t['typ'])" || { say "FAIL video frames"; exit 1; }
+  for i in $(seq 20); do test -s $O/star_disk/video_frames_100000.npz && break; sleep 60; done
+  kill $SNAP 2>/dev/null
+  test -s $O/star_disk/video_frames_100000.npz || { say "FAIL final snapshot"; exit 1; }
   say "FINISHED star_disk ok"
 else
   say "FAIL star_disk exit $RC"
