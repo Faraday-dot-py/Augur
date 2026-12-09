@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from scripts.clump_ref import Params, accelerations, neighbour_pairs
+from scripts.clump_ref import Params, accelerations, neighbour_pairs, step
 
 
 def brute(pos, h, alive):
@@ -154,3 +154,59 @@ def test_nothing_alive():
     s[4][:] = False
     for acc in forces(s).values():
         assert (acc == 0).all()
+
+
+def state(s):
+    return dict(zip(("pos", "vel", "mass", "typ", "alive"), s))
+
+
+def momentum(s):
+    return (s["mass"][:, None] * s["vel"]).sum(0)
+
+
+def test_two_captures_same_step():
+    s = state(scene([[0.0, 0.0], [3.0, 0.0], [0.0, 4.0]], [[0.0, 0.0], [1.0, 2.0], [-3.0, 0.5]], [3, 0, 1],
+                    [100.0, 1.0, 1.0]))
+    out = step(s, Params())
+    assert out["mass"].tolist() == [102.0, 0.0, 0.0]
+    assert out["alive"].tolist() == [True, False, False]
+    assert (momentum(out) - momentum(s)).abs().max() < 1e-9
+    assert s["alive"].all() and s["mass"].tolist() == [100.0, 1.0, 1.0]
+
+
+def test_capture_moves_hole_to_centre_of_mass():
+    s = state(scene([[0.0, 0.0], [3.0, 0.0]], [[0.0, 0.0], [0.0, 0.0]], [3, 0], [3.0, 1.0]))
+    out = step(s, Params(), dt=1e-6, substeps=1)
+    assert out["pos"][0].tolist() == pytest.approx([0.75, 0.0])
+
+
+def test_particle_between_two_holes_captured_once():
+    s = state(scene([[0.0, 0.0], [8.0, 0.0], [3.0, 0.0]], [[0.0, 0.0]] * 3, [3, 3, 0], [100.0, 100.0, 1.0]))
+    out = step(s, Params(), dt=1e-6, substeps=1)
+    assert out["mass"].tolist() == [101.0, 100.0, 0.0]
+
+
+def test_momentum_drift_without_central_body():
+    gen = torch.Generator().manual_seed(4738)
+    n = 200
+    s = state((torch.rand(n, 2, generator=gen, dtype=torch.float64) * 8,
+               torch.randn(n, 2, generator=gen, dtype=torch.float64),
+               torch.full((n,), 100.0 / n, dtype=torch.float64), torch.zeros(n, dtype=torch.long),
+               torch.ones(n, dtype=torch.bool)))
+    start = momentum(s)
+    scale = (s["mass"] * s["vel"].norm(dim=-1)).sum()
+    for _ in range(100):
+        s = step(s, Params())
+    assert (momentum(s) - start).norm() < 1e-4 * scale
+
+
+def test_kepler_orbit_closes():
+    p = Params()
+    r, m = 80.0, 1000.0
+    omega = math.sqrt((m + 0.01) / (r ** 2 + p.eps ** 2) ** 1.5)
+    s = state(scene([[0.0, 0.0], [r, 0.0]], [[0.0, -omega * r * 0.01 / m], [0.0, omega * r]], [2, 0], [m, 0.01]))
+    for _ in range(round(2 * math.pi / omega / 0.1)):
+        s = step(s, p)
+        assert (s["pos"][1] - s["pos"][0]).norm().item() == pytest.approx(r, rel=0.01)
+    rel = s["pos"][1] - s["pos"][0]
+    assert abs(math.atan2(rel[1], rel[0])) < 0.01

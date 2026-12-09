@@ -122,3 +122,38 @@ def accelerations(pos, vel, mass, typ, alive, p: Params):
         "gas": gas_acc(pos, vel, mass, i[gas], j[gas], p),
         "drag": drag_acc(pos, vel, i[mixed], j[mixed], p),
     }
+
+
+def capture(pos, vel, mass, typ, alive, p):
+    holes = (alive & (typ == BLACK_HOLE)).nonzero(as_tuple=True)[0]
+    prey = (alive & (typ != BLACK_HOLE)).nonzero(as_tuple=True)[0]
+    if not len(holes):
+        return
+    r, nearest = (pos[prey][:, None, :] - pos[holes][None, :, :]).norm(dim=-1).min(1)
+    hit = r < p.capture
+    prey, eater = prey[hit], holes[nearest[hit]]
+    if not len(prey):
+        return
+    total = mass.index_add(0, eater, mass[prey])
+    for x in (pos, vel):
+        moment = (mass[:, None] * x).index_add_(0, eater, mass[prey, None] * x[prey])
+        x[holes] = moment[holes] / total[holes, None]
+    mass.copy_(total)
+    mass[prey] = 0
+    vel[prey] = 0
+    alive[prey] = False
+
+
+@torch.no_grad()
+def step(state: dict, p: Params, dt: float = 0.1, substeps: int = 20) -> dict:
+    pos, vel, mass, alive = (state[key].clone() for key in ("pos", "vel", "mass", "alive"))
+    typ = state["typ"]
+    h = dt / substeps
+    acc = sum(accelerations(pos, vel, mass, typ, alive, p).values())
+    for _ in range(substeps):
+        vel += 0.5 * h * acc
+        pos += h * vel
+        capture(pos, vel, mass, typ, alive, p)
+        acc = sum(accelerations(pos, vel, mass, typ, alive, p).values())
+        vel += 0.5 * h * acc
+    return {"pos": pos, "vel": vel, "mass": mass, "typ": typ, "alive": alive}
