@@ -160,12 +160,14 @@ def event_strengths(events, n_frames, saved_fps, tau_s=2.0):
     return out
 
 
-def load_events(events_json, strengths_npz, saved_fps):
+def load_events(events_json, strengths_npz, saved_fps, n_frames=None):
     with open(events_json) as fh:
         events = sorted((e["frame"] / saved_fps, e["kind"], float(e["strength"])) for e in json.load(fh))
     d = np.load(strengths_npz)
     strengths = {k: np.asarray(d[k], float) if k in d.files else np.zeros(len(d[d.files[0]])) for k in KINDS}
     check_strengths(strengths, events)
+    if n_frames is not None:
+        check_scene_length(strengths, n_frames)
     unknown = {k for _, k, _ in events} - set(KINDS)
     if unknown:
         raise ValueError(f"unknown event kinds {sorted(unknown)}")
@@ -193,13 +195,12 @@ def scene_strengths(strengths):
 def select_scene(scores, hold=2, margin=SCENE_MARGIN):
     check_strengths({"s": scores})
     state = SCENES.index("neutral")
-    pending, last = 0, -1
+    pending = 0
     scene, blend = np.zeros(scores.shape[1], int), np.zeros(scores.shape[1])
     for i in range(scores.shape[1]):
         cand = int(np.argmax(scores[:, i]))
         wins = cand != state and scores[cand, i] > scores[state, i] + margin
-        pending = pending + 1 if wins and cand == last else int(wins)
-        last = cand if wins else -1
+        pending = pending + 1 if wins else 0
         if pending >= hold:
             state, pending = cand, 0
         scene[i] = state
@@ -313,6 +314,11 @@ def layer_probability(layer, a):
     }[layer]
 
 
+def tempo_factor(activity, preset=None, blend=0.0):
+    bias = 1 + blend * (preset["tempo"] - 1) if preset else 1.0
+    return float(np.clip((0.9 + 0.2 * activity) * bias, 0.9, 1.1))
+
+
 def note_events(axes, fps, seed=4738, bpm=BPM, core=None, cues=(), lookahead=2.0, scenes=None):
     rng = np.random.default_rng(seed)
     bank = fragment_bank(seed)
@@ -324,15 +330,14 @@ def note_events(axes, fps, seed=4738, bpm=BPM, core=None, cues=(), lookahead=2.0
     novelty = uniform_filter1d(novelty, max(1, round(0.05 * n)), mode="nearest")
     novelty = novelty / max(novelty.max(), 1e-12)
     scene_at = lambda t: scene_preset(scenes, min(int(t * fps), n - 1)) if scenes is not None else (None, 0.0)
-    def tempo_factor(t):
+    def tempo_at(t):
         preset, blend = scene_at(t)
-        bias = 1 + blend * (preset["tempo"] - 1) if preset else 1.0
-        return np.clip((0.9 + 0.2 * at("activity", t)) * bias, 0.9, 1.1)
+        return tempo_factor(at("activity", t), preset, blend)
 
     bars, t = [], 0.0
     while t < duration:
         bars.append(t)
-        t += 4 * 60.0 / (bpm * tempo_factor(t))
+        t += 4 * 60.0 / (bpm * tempo_at(t))
     bars = np.array(bars)
     idx = np.minimum((bars * fps).astype(int), n - 1)
     mode = hysteresis(axes["harmony"][idx], 5)
@@ -348,7 +353,7 @@ def note_events(axes, fps, seed=4738, bpm=BPM, core=None, cues=(), lookahead=2.0
             a["airiness"] = (1 - blend) * a["airiness"] + blend * preset["air"]
             mult = {k: (1 - blend) + blend * v for k, v in preset["mult"].items()}
             mode[b] = int(round((1 - blend) * mode[b] + blend * preset["mode"]))
-        beat = 4 * 60.0 / (bpm * tempo_factor(start)) / 4
+        beat = 4 * 60.0 / (bpm * tempo_at(start)) / 4
         active = sum(playing_until[k] > b for k in LAYERS)
         for layer in LAYERS:
             if free_at[layer] > b or active >= cap[b]:
@@ -558,7 +563,7 @@ def main():
     core = interpolate_index(core_saved, a.interp)
     saved_fps = a.fps / a.interp
     if a.events_json and a.events_npz:
-        cues, strengths = step("load events", lambda: load_events(a.events_json, a.events_npz, saved_fps))
+        cues, strengths = step("load events", lambda: load_events(a.events_json, a.events_npz, saved_fps, len(P)))
     else:
         cues = step("detect events", lambda: detect_events(core_saved, ejection_series(P, alive, typ), saved_fps))
         strengths = event_strengths(cues, len(P), saved_fps)

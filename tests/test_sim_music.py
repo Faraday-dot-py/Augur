@@ -236,7 +236,11 @@ def test_scene_selector_strength_wins_and_blends():
     weak = sm.select_scene(sm.scene_strengths(strength_table(ejection_burst=(100, 200, 0.5))))
     strong = sm.select_scene(sm.scene_strengths(strength_table(ejection_burst=(100, 200, 0.95))))
     assert sm.SCENES[strong[0][150]] == "ejection-scatter" and sm.SCENES[weak[0][150]] == "ejection-scatter"
-    assert strong[1][150] > weak[1][150]
+    n = 1600
+    ejection = sm.SCENES.index("ejection-scatter")
+    half = sm.note_events(flat_axes(n), 40, scenes=(np.full(n, ejection), np.full(n, 0.5)))
+    assert all(e[6] == pytest.approx(0.7) for e in half)
+    assert weak[1][150] == pytest.approx(0.5) and strong[1][150] == pytest.approx(0.95)
     clash = sm.select_scene(sm.scene_strengths(strength_table(ejection_burst=(100, 200, 0.4),
                                                               core_collapse_onset=(100, 200, 0.9))))
     assert sm.SCENES[clash[0][150]] == "collapse"
@@ -251,7 +255,7 @@ def test_scene_selector_hysteresis_and_range():
     scores = sm.scene_strengths(wobble)
     assert (np.argmax(scores, axis=0)[1:] != np.argmax(scores, axis=0)[:-1]).sum() > 100
     scene, _ = sm.select_scene(scores)
-    assert (scene[1:] != scene[:-1]).sum() <= 1
+    assert (scene[1:] != scene[:-1]).sum() == 1 and scene[-1] != sm.SCENES.index("neutral")
     with pytest.raises(ValueError):
         sm.select_scene(np.full((len(sm.SCENES), 10), 1.5))
     bad = strength_table()
@@ -275,12 +279,37 @@ def test_blend_pulls_airiness_toward_preset_and_neutral_is_identity():
     assert max(e[0] for e in scened) < n / 40
 
 
+def test_tempo_factor_clamp_and_no_scene():
+    assert sm.tempo_factor(0.0) == pytest.approx(0.9) and sm.tempo_factor(1.0) == pytest.approx(1.1)
+    assert sm.tempo_factor(0.5) == pytest.approx(1.0)
+    fast = dict(tempo=1.05)
+    assert sm.tempo_factor(1.0, fast, 1.0) == 1.1 and sm.tempo_factor(0.0, dict(tempo=0.8), 1.0) == 0.9
+    assert sm.tempo_factor(0.5, fast, 1.0) == pytest.approx(1.05)
+
+
+def test_later_dip_keeps_marker_and_earlier_impact():
+    axes = flat_axes()
+    core = np.zeros(1600)
+    core[800:] = 200
+    cues = [(19.9, "ejection-burst", 1.0), (20.1, "density-spike", 1.0)]
+    kinds = [e[4] for e in sm.note_events(axes, 40, core=core, cues=cues, lookahead=2.0)]
+    assert "swell" in kinds and "marker_bell" in kinds and "impact_ejection" in kinds and "impact_density" in kinds
+    events = sm.note_events(axes, 40, core=core, cues=cues, lookahead=2.0)
+    assert any(e[4] == "swell" and e[0] == 20.0 for e in events)
+    assert any(e[4] == "impact_ejection" and e[0] == 19.9 for e in events)
+
+
 def test_lookahead_validation_and_cue_beyond_duration():
     with pytest.raises(ValueError):
         sm.note_events(flat_axes(), 40, cues=[(10.0, "density-spike", 1.0)], lookahead=0.0)
     events = sm.note_events(flat_axes(), 40, cues=[(500.0, "density-spike", 1.0)], lookahead=2.0)
     audio = sm.render(events, 8000, 40.0)
     assert np.isfinite(audio).all()
+    for look in (0.0, -1.0, sm.DIP_S):
+        with pytest.raises(ValueError):
+            sm.note_events(flat_axes(), 40, cues=[(10.0, "density-spike", 1.0)], lookahead=look)
+    short = sm.note_events(flat_axes(), 40, cues=[(1.0, "density-spike", 1.0)], lookahead=2.0)
+    assert np.isfinite(sm.render(short, 8000, 40.0)).all()
 
 
 def test_scene_changes_events_and_load_events_roundtrip(tmp_path):
@@ -289,11 +318,27 @@ def test_scene_changes_events_and_load_events_roundtrip(tmp_path):
     none = sm.note_events(axes, 40)
     collapse = (np.full(n, sm.SCENES.index("collapse")), np.full(n, 1.0))
     scened = sm.note_events(axes, 40, scenes=collapse)
-    assert scened != none and scened == sm.note_events(axes, 40, scenes=collapse)
+    phrygian = lambda ev: all((e[2] - sm.ROOT_MIDI) % 12 in sm.MODES[0] for e in ev if e[4] in sm.LAYERS)
+    assert phrygian(scened) and not phrygian(none)
+    assert scened == sm.note_events(axes, 40, scenes=collapse)
     (tmp_path / "e.json").write_text('[{"frame": 80, "kind": "density-spike", "strength": 0.8}]')
     np.savez(tmp_path / "s.npz", **{"density-spike": np.linspace(0, 1, 100)})
     events, strengths = sm.load_events(tmp_path / "e.json", tmp_path / "s.npz", 8.0)
     assert events == [(10.0, "density-spike", 0.8)] and set(strengths) == set(sm.KINDS)
+    with pytest.raises(ValueError, match="length"):
+        sm.load_events(tmp_path / "e.json", tmp_path / "s.npz", 8.0, n_frames=50)
+    (tmp_path / "k.json").write_text('[{"frame": 8, "kind": "bogus", "strength": 0.5}]')
+    with pytest.raises(ValueError, match="kinds"):
+        sm.load_events(tmp_path / "k.json", tmp_path / "s.npz", 8.0)
     np.savez(tmp_path / "bad.npz", **{"density-spike": np.full(100, 2.0)})
     with pytest.raises(ValueError):
         sm.load_events(tmp_path / "e.json", tmp_path / "bad.npz", 8.0)
+
+
+def test_scene_margin_blocks_marginal_candidates():
+    marginal = strength_table(ejection_burst=(0, 400, 0.25 + 0.02))
+    scene, _ = sm.select_scene(sm.scene_strengths(marginal))
+    assert set(scene) == {sm.SCENES.index("neutral")}
+    clear = strength_table(ejection_burst=(0, 400, 0.45))
+    scene, _ = sm.select_scene(sm.scene_strengths(clear))
+    assert scene[-1] == sm.SCENES.index("ejection-scatter")
