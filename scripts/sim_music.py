@@ -1,4 +1,7 @@
 import argparse
+import glob
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -8,45 +11,231 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import uniform_filter1d
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
+from scipy.stats import rankdata, spearmanr
 
 SOLID, GAS, STAR = 0, 1, 2
 CONTACT_RANGE = 2 * 0.25 + 0.1
-SCALE = np.array([0, 2, 3, 5, 7, 8, 10])
+MODES = np.array([[0, 1, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10],
+                  [0, 2, 4, 5, 7, 9, 10], [0, 2, 4, 5, 7, 9, 11]])
 ROOT_MIDI = 45
-LADDER = [[0], [0, 4], [0, 2, 4], [0, 2, 4, 6], [0, 2, 4, 6, 8]]
+AXES = ["harmony", "activity", "airiness", "layers", "width"]
+LAYERS = ["drone", "bass", "pulse", "arpeggio", "bell"]
+GAS_H = 1.5
+CORE_NEIGHBOURS = 100
+MARKER_ON = 100
+MARKER_REARM = 50
+MARKER_GAP_S = 20.0
+CUE_DB = -6.0
+EVENT_Z = 3.0
+EVENT_GAP_S = 10.0
+DIP_S = 0.4
+KINDS = ["density-spike", "ejection-burst", "clump-formation", "clump-merger", "core-collapse-onset"]
+SCENE_KINDS = {"calm-drift": [], "gathering": ["clump-formation", "clump-merger"],
+               "collapse": ["core-collapse-onset", "density-spike"], "ejection-scatter": ["ejection-burst"],
+               "neutral": []}
+SCENES = list(SCENE_KINDS)
+SCENE_PRESETS = {
+    "calm-drift": dict(mode=1, tempo=0.95, air=0.7, mult=dict(drone=1.5, bass=0.5, pulse=0.2, arpeggio=0.2, bell=1.5)),
+    "gathering": dict(mode=2, tempo=1.0, air=0.5, mult=dict(drone=1.2, bass=1.2, pulse=1.0, arpeggio=0.8, bell=0.6)),
+    "collapse": dict(mode=0, tempo=1.05, air=0.1, mult=dict(drone=1.0, bass=1.8, pulse=1.5, arpeggio=0.3, bell=0.3)),
+    "ejection-scatter": dict(mode=3, tempo=1.05, air=0.9, mult=dict(drone=0.5, bass=0.5, pulse=1.2, arpeggio=1.8, bell=1.2)),
+    "neutral": dict(mode=2, tempo=1.0, air=0.5, mult=dict(drone=1, bass=1, pulse=1, arpeggio=1, bell=1)),
+}
+CALM_SCALE = 0.35
+NEUTRAL_FLOOR = 0.2
+SCENE_MARGIN = 0.1
+LAYER_GAIN = {"drone": 0.5, "bass": 0.6, "pulse": 0.35, "arpeggio": 0.3, "bell": 0.3, "swell": 0.7, "marker_bell": 0.8,
+              "riser": 0.7, "impact_density": 0.9, "impact_ejection": 0.6}
+LAYER_DECAY = {"drone": 1e9, "bass": 0.6, "pulse": 0.15, "arpeggio": 0.3, "bell": 1.5, "swell": 1e9, "marker_bell": 3.0, "riser": 1e9,
+               "impact_density": 1.5, "impact_ejection": 0.4}
+LAYER_ATTACK = {"drone": 0.8, "bass": 0.02, "pulse": 0.005, "arpeggio": 0.01, "bell": 0.005, "swell": 2.5, "marker_bell": 0.005, "riser": 1e-3,
+                "impact_density": 0.005, "impact_ejection": 0.002}
 BPM = 80
 SR = 44100
+FREEZE_TOL = 1e-3
+SILENCE_DB = -60.0
 
 
 def log(tag, msg):
     print(f"{time.strftime('%H:%M:%S')} {tag} {msg}", flush=True)
 
 
+def contact_components(pos):
+    n = len(pos)
+    touching = np.zeros(n, bool)
+    if n < 2:
+        return touching, 0
+    pairs = cKDTree(pos).query_pairs(CONTACT_RANGE, output_type="ndarray")
+    touching[pairs.ravel()] = True
+    graph = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
+    _, labels = connected_components(graph, directed=False)
+    sizes = np.bincount(labels)
+    return touching, int((sizes >= 2).sum())
+
+
 def solid_contact_fraction(pos):
     if len(pos) < 2:
         return 0.0
-    pairs = cKDTree(pos).query_pairs(CONTACT_RANGE, output_type="ndarray")
-    touching = np.zeros(len(pos), bool)
-    touching[pairs.ravel()] = True
-    return touching.mean()
+    return contact_components(pos)[0].mean()
 
 
-def gas_density_spread(pos):
-    if len(pos) < 2:
-        return 0.0
-    counts = cKDTree(pos).query_ball_point(pos, 4 * CONTACT_RANGE, return_length=True)
-    cv = counts.std() / counts.mean()
-    return cv / (1 + cv)
-
-
-def structure_index(P, alive, typ, smooth_frames=9):
-    raw = np.zeros(len(P))
-    for f in range(len(P)):
+def raw_series(P, alive, typ):
+    n = len(P)
+    raw = {k: np.zeros(n) for k in AXES}
+    light = typ < STAR
+    for f in range(n):
         solid = P[f][alive[f] & (typ == SOLID)]
+        touching, count = contact_components(solid)
+        raw["harmony"][f] = touching.mean() if len(solid) else 0.0
+        raw["layers"][f] = np.log1p(count)
+        pos = P[f][alive[f] & light]
+        rms = np.sqrt(((pos - pos.mean(axis=0)) ** 2).sum(axis=1).mean()) if len(pos) else 1.0
+        raw["airiness"][f] = rms
+        raw["width"][f] = pos[:, 0].std() if len(pos) else 0.0
+        if f:
+            both = alive[f] & alive[f - 1] & light
+            raw["activity"][f] = np.linalg.norm(P[f][both] - P[f - 1][both], axis=1).mean() if both.any() else 0.0
+    raw["activity"][0] = raw["activity"][1] if n > 1 else 0.0
+    return raw
+
+
+def core_count_series(P, alive, typ):
+    out = np.zeros(len(P))
+    for f in range(len(P)):
         gas = P[f][alive[f] & (typ == GAS)]
-        raw[f] = 0.5 * solid_contact_fraction(solid) + 0.5 * gas_density_spread(gas)
-    return np.clip(uniform_filter1d(raw, smooth_frames, mode="nearest"), 0.0, 1.0)
+        if len(gas) > 1:
+            n = cKDTree(gas).query_ball_point(gas, GAS_H, return_length=True) - 1
+            out[f] = (n > CORE_NEIGHBOURS).sum()
+    return out
+
+
+def ejection_series(P, alive, typ):
+    out = np.zeros(len(P))
+    for f in range(1, len(P)):
+        m = alive[f] & alive[f - 1] & (typ < STAR)
+        if m.sum() < 2:
+            continue
+        com = P[f][m].mean(axis=0)
+        out[f] = np.percentile(np.linalg.norm(P[f][m] - com, axis=1) - np.linalg.norm(P[f - 1][m] - com, axis=1), 99)
+    return out
+
+
+def detect_onsets(series, min_gap):
+    x = np.asarray(series, float)
+    span = x.max() - x.min()
+    if len(x) < 4 or span < FREEZE_TOL:
+        return []
+    s = uniform_filter1d(x, 3, mode="nearest")
+    dx = np.diff(s, prepend=2 * s[0] - s[1])
+    med = np.median(dx)
+    scale = max(1.4826 * np.median(np.abs(dx - med)), 1e-3 * span)
+    z = (dx - med) / scale
+    onsets, last = [], -min_gap
+    for i in np.where(z > EVENT_Z)[0]:
+        if i - last >= min_gap:
+            onsets.append((int(i), float(z[i])))
+            last = i
+    return onsets
+
+
+def detect_events(core, ejection, saved_fps, min_gap_s=EVENT_GAP_S):
+    gap = max(1, round(min_gap_s * saved_fps))
+    events = []
+    for kind, series in (("density-spike", core), ("ejection-burst", ejection)):
+        found = detect_onsets(series, gap)
+        if found:
+            ranks = rankdata([z for _, z in found]) / len(found)
+            events += [(f / saved_fps, kind, float(r)) for (f, _), r in zip(found, ranks)]
+    return sorted(events)
+
+
+def event_strengths(events, n_frames, saved_fps, tau_s=2.0):
+    out = {k: np.zeros(n_frames) for k in KINDS}
+    x = np.arange(n_frames)
+    for t, kind, strength in events:
+        out[kind] = np.maximum(out[kind], strength * np.exp(-np.abs(x - t * saved_fps) / (tau_s * saved_fps)))
+    return out
+
+
+def load_events(events_json, strengths_npz, saved_fps):
+    with open(events_json) as fh:
+        events = sorted((e["frame"] / saved_fps, e["kind"], float(e["strength"])) for e in json.load(fh))
+    d = np.load(strengths_npz)
+    strengths = {k: np.asarray(d[k], float) if k in d.files else np.zeros(len(d[d.files[0]])) for k in KINDS}
+    check_strengths(strengths, events)
+    unknown = {k for _, k, _ in events} - set(KINDS)
+    if unknown:
+        raise ValueError(f"unknown event kinds {sorted(unknown)}")
+    return events, strengths
+
+
+def check_strengths(strengths, events=()):
+    values = [s_ for v in strengths.values() for s_ in (v.min(), v.max())] + [e[2] for e in events]
+    if min(values) < 0 or max(values) > 1:
+        raise ValueError("event strengths must lie in 0..1")
+
+
+def scene_strengths(strengths):
+    n = len(next(iter(strengths.values())))
+    out = np.zeros((len(SCENES), n))
+    for i, name in enumerate(SCENES):
+        kinds = SCENE_KINDS[name]
+        if kinds:
+            out[i] = np.max([strengths[k] for k in kinds], axis=0)
+    out[SCENES.index("calm-drift")] = CALM_SCALE * (1 - np.max([strengths[k] for k in KINDS], axis=0))
+    out[SCENES.index("neutral")] = NEUTRAL_FLOOR
+    return out
+
+
+def select_scene(scores, hold=2, margin=SCENE_MARGIN):
+    check_strengths({"s": scores})
+    state = SCENES.index("neutral")
+    pending, last = 0, -1
+    scene, blend = np.zeros(scores.shape[1], int), np.zeros(scores.shape[1])
+    for i in range(scores.shape[1]):
+        cand = int(np.argmax(scores[:, i]))
+        wins = cand != state and scores[cand, i] > scores[state, i] + margin
+        pending = pending + 1 if wins and cand == last else int(wins)
+        last = cand if wins else -1
+        if pending >= hold:
+            state, pending = cand, 0
+        scene[i] = state
+        blend[i] = 0.0 if SCENES[state] == "neutral" else scores[state, i]
+    return scene, blend
+
+
+def marker_times(count, fps):
+    times, armed, last = [], True, -MARKER_GAP_S
+    for i, c in enumerate(count):
+        t = i / fps
+        if c < MARKER_REARM:
+            armed = True
+        if armed and c > MARKER_ON and t - last >= MARKER_GAP_S:
+            times.append(t)
+            armed, last = False, t
+    return times
+
+
+def rank_normalise(x, window_frac=0.05):
+    n = len(x)
+    smooth = uniform_filter1d(np.asarray(x, float), max(1, round(window_frac * n)), mode="nearest")
+    lo, hi = np.percentile(smooth, [5, 95])
+    if n < 2 or hi - lo < FREEZE_TOL * max(abs(np.median(smooth)), 1e-12):
+        return np.full(n, 0.5), True
+    return (rankdata(smooth) - 1) / (n - 1), False
+
+
+def axes_from_run(P, alive, typ):
+    out = {}
+    frozen = []
+    for k, v in raw_series(P, alive, typ).items():
+        out[k], was_frozen = rank_normalise(v)
+        if was_frozen:
+            frozen.append(k)
+    return out, frozen
 
 
 def interpolate_index(index, factor):
@@ -54,73 +243,221 @@ def interpolate_index(index, factor):
     return np.interp(np.arange((n - 1) * factor + 1) / factor, np.arange(n), index)
 
 
-def ladder_level(index):
-    return np.minimum(np.floor(np.asarray(index) * 5).astype(int), 4)
+def hysteresis(x, n, margin=0.05, hold=2):
+    x = np.asarray(x)
+    state = min(int(x[0] * n), n - 1)
+    out = np.zeros(len(x), int)
+    pending, last = 0, 0
+    for i, v in enumerate(x):
+        up = state < n - 1 and v >= (state + 1) / n + margin
+        down = state > 0 and v < state / n - margin
+        direction = 1 if up else -1 if down else 0
+        pending = pending + 1 if direction and direction == last else int(bool(direction))
+        last = direction
+        if pending >= hold:
+            state += 1 if up else -1
+            pending = 0
+        out[i] = state
+    return out
 
 
-def quantise_degree(degree):
+def quantise_degree(degree, mode):
     degree = np.asarray(degree)
-    return ROOT_MIDI + 12 * (degree // 7) + SCALE[degree % 7]
+    return ROOT_MIDI + 12 * (degree // 7) + MODES[mode][degree % 7]
 
 
-def harmony_ladder(index):
-    return [quantise_degree(LADDER[k]) for k in ladder_level(index)]
-
-
-def rhythm_subdivision(index):
-    return 2 ** np.minimum(np.floor(np.asarray(index) * 4).astype(int), 3)
-
-
-def note_events(index, fps, seed=4738, bpm=BPM):
+def fragment_bank(seed=4738):
     rng = np.random.default_rng(seed)
-    index = np.asarray(index)
-    duration = len(index) / fps
-    beat = 60.0 / bpm
+    bank = {k: [] for k in LAYERS}
+    for _ in range(6):
+        degrees = rng.choice([0, 4, 8], size=rng.integers(1, 4), replace=False)
+        bars = int(rng.integers(2, 5))
+        bank["drone"].append((bars, [(0.0, int(d) - 7, 4.0 * bars) for d in degrees]))
+    for _ in range(4):
+        bars = int(rng.integers(1, 3))
+        bank["bass"].append((bars, [(0.0, -7, 2.0 * bars)]))
+    for _ in range(8):
+        steps = rng.choice(16, size=rng.integers(2, 5), replace=False)
+        bank["pulse"].append((1, [(0.25 * int(s), int(rng.choice([0, 4])), 0.25) for s in sorted(steps)]))
+    for _ in range(10):
+        length = int(rng.integers(4, 9))
+        stride = int(rng.integers(1, 3))
+        contour = rng.choice(["rising", "falling", "arch"])
+        seq = np.arange(length) * stride
+        if contour == "falling":
+            seq = seq[::-1]
+        elif contour == "arch":
+            seq = np.minimum(seq, seq[::-1])
+        bank["arpeggio"].append((1, [(4.0 * i / length, int(d) + 7, 4.0 / length) for i, d in enumerate(seq)]))
+    for _ in range(12):
+        count = int(rng.integers(1, 4))
+        offsets = np.sort(rng.choice(8, size=count, replace=False))
+        bank["bell"].append((2, [(float(o), int(rng.integers(10, 17)), 4.0) for o in offsets]))
+    return bank
+
+
+def pick_fragment(bank_layer, activity, rng):
+    size = np.array([len(f[1]) for f in bank_layer], float)
+    rank = (rankdata(size) - 1) / max(len(size) - 1, 1)
+    w = np.exp(-3 * np.abs(rank - activity))
+    return bank_layer[rng.choice(len(bank_layer), p=w / w.sum())]
+
+
+def layer_probability(layer, a):
+    return {
+        "drone": 0.3 + 0.6 * a["layers"],
+        "bass": 0.2 + 0.6 * a["layers"],
+        "pulse": 0.1 + 0.8 * a["activity"],
+        "arpeggio": 0.9 * a["harmony"] * a["activity"],
+        "bell": 0.1 + 0.6 * (1 - a["activity"]),
+    }[layer]
+
+
+def note_events(axes, fps, seed=4738, bpm=BPM, core=None, cues=(), lookahead=2.0, scenes=None):
+    rng = np.random.default_rng(seed)
+    bank = fragment_bank(seed)
+    n = len(axes["harmony"])
+    duration = n / fps
+    at = lambda k, t: float(axes[k][min(int(t * fps), n - 1)])
+    novelty = np.abs(np.diff(axes["harmony"], prepend=axes["harmony"][0])) + \
+        np.abs(np.diff(axes["activity"], prepend=axes["activity"][0]))
+    novelty = uniform_filter1d(novelty, max(1, round(0.05 * n)), mode="nearest")
+    novelty = novelty / max(novelty.max(), 1e-12)
+    scene_at = lambda t: scene_preset(scenes, min(int(t * fps), n - 1)) if scenes is not None else (None, 0.0)
+    def tempo_factor(t):
+        preset, blend = scene_at(t)
+        bias = 1 + blend * (preset["tempo"] - 1) if preset else 1.0
+        return np.clip((0.9 + 0.2 * at("activity", t)) * bias, 0.9, 1.1)
+
+    bars, t = [], 0.0
+    while t < duration:
+        bars.append(t)
+        t += 4 * 60.0 / (bpm * tempo_factor(t))
+    bars = np.array(bars)
+    idx = np.minimum((bars * fps).astype(int), n - 1)
+    mode = hysteresis(axes["harmony"][idx], 5)
+    cap = hysteresis(axes["layers"][idx], 5) + 1
+    playing_until = {k: 0 for k in LAYERS}
+    free_at = {k: 0 for k in LAYERS}
     events = []
-    for b in range(int(duration // beat) + 1):
-        t0 = b * beat
-        if t0 >= duration:
-            break
-        i = min(int(t0 * fps), len(index) - 1)
-        tones = harmony_ladder(index[i:i + 1])[0]
-        n = int(rhythm_subdivision(index[i:i + 1])[0])
-        events.append((t0, beat * 1.6, int(tones[0]) - 12, 0.5, 0))
-        if ladder_level(index[i]) >= 2:
-            events.append((t0, beat * 0.9, int(tones[0]) - 24, 0.5, 1))
-        step = beat / n
-        for k in range(n):
-            t = t0 + k * step
-            if t >= duration:
-                break
-            pitch = int(tones[k % len(tones)]) + 12 * (1 + (k // len(tones)) % 2)
-            vel = (0.18 if k else 0.26) * rng.uniform(0.85, 1.0)
-            events.append((t, min(step * 1.5, beat), pitch, vel, 2))
+    for b, start in enumerate(bars):
+        a = {k: at(k, start) for k in AXES}
+        preset, blend = scene_at(start)
+        mult = {k: 1.0 for k in LAYERS}
+        if preset:
+            a["airiness"] = (1 - blend) * a["airiness"] + blend * preset["air"]
+            mult = {k: (1 - blend) + blend * v for k, v in preset["mult"].items()}
+            mode[b] = int(round((1 - blend) * mode[b] + blend * preset["mode"]))
+        beat = 4 * 60.0 / (bpm * tempo_factor(start)) / 4
+        active = sum(playing_until[k] > b for k in LAYERS)
+        for layer in LAYERS:
+            if free_at[layer] > b or active >= cap[b]:
+                continue
+            if rng.random() >= min(1.0, mult[layer] * layer_probability(layer, a)):
+                continue
+            length, notes = pick_fragment(bank[layer], a["activity"], rng)
+            cooldown = int(rng.integers(0, round(4 * (1 - a["activity"])) + 2))
+            playing_until[layer] = b + length
+            free_at[layer] = b + length + cooldown
+            active += 1
+            pan_base = rng.uniform(-1, 1)
+            lift = 0 if layer == "bass" else 12 * (int(min(a["airiness"] * 3, 2.99)) - 1)
+            for off, degree, dur in notes:
+                t0 = start + off * beat
+                if t0 >= duration:
+                    continue
+                m = at("layers", t0)
+                db = -24 + 18 * m + 3 * float(novelty[min(int(t0 * fps), n - 1)])
+                events.append((t0, dur * beat, int(quantise_degree(degree, mode[b])) + lift,
+                               LAYER_GAIN[layer] * 10 ** (db / 20) * (2 - a["airiness"] if layer == "bass" else 1),
+                               layer, pan_base * at("width", t0), a["airiness"]))
+    if lookahead <= DIP_S:
+        raise ValueError(f"lookahead must exceed the {DIP_S} s dip")
+    if core is not None:
+        for t0 in marker_times(core, fps):
+            gain = 10 ** (CUE_DB / 20)
+            events.append((t0, 3.0, ROOT_MIDI, gain * LAYER_GAIN["swell"], "swell", 0.0, 0.5))
+            events.append((t0 + 3.0, 4.0, ROOT_MIDI - 24, gain * LAYER_GAIN["marker_bell"], "marker_bell", 0.0, 0.5))
+    for t0, kind, strength in cues:
+        if kind not in ("density-spike", "core-collapse-onset", "ejection-burst"):
+            continue
+        gain = 10 ** (CUE_DB / 20) * (0.5 + 0.5 * strength)
+        rise = max(lookahead - DIP_S, 0.1)
+        start = max(t0 - lookahead, 0.0)
+        events = [e for e in events if e[4] not in LAYERS or not (t0 - DIP_S <= e[0] < t0)]
+        events.append((start, min(rise, t0 - start), ROOT_MIDI + 12, gain * LAYER_GAIN["riser"], "riser", 0.0, 0.5))
+        if kind != "ejection-burst":
+            events.append((t0, 3.0, ROOT_MIDI - 24, gain * LAYER_GAIN["impact_density"], "impact_density", 0.0, 0.3))
+        else:
+            events.append((t0, 1.0, ROOT_MIDI + 24, gain * LAYER_GAIN["impact_ejection"], "impact_ejection", 0.0, 0.9))
     return events
 
 
+def check_scene_length(strengths, n_frames):
+    if any(len(v) != n_frames for v in strengths.values()):
+        raise ValueError("strength table length differs from the run")
+
+
+def scene_preset(scenes, i):
+    scene, blend = scenes
+    return SCENE_PRESETS[SCENES[scene[i]]], float(blend[i])
+
+
 def render(events, sr, duration):
-    out = np.zeros(int(round(duration * sr)))
-    harm = np.array([1.0, 0.5, 0.25, 0.12])
-    for start, dur, midi, vel, voice in events:
-        freq = 440.0 * 2 ** ((midi - 69) / 12)
-        n = int(dur * sr) + int(0.15 * sr)
+    out = np.zeros((int(round(duration * sr)), 2))
+    for start, dur, midi, vel, layer, pan, bright in events:
         s = int(start * sr)
         if s >= len(out):
             continue
-        n = min(n, len(out) - s)
+        freq = 440.0 * 2 ** ((midi - 69) / 12)
+        release = 0.15
+        n = min(int((dur + release) * sr), len(out) - s)
         t = np.arange(n) / sr
-        env = np.minimum(t / 0.008, 1.0) * np.exp(-t / (0.25 if voice == 2 else 0.9))
-        env = env * np.clip((dur + 0.15 - t) / 0.15, 0.0, 1.0)
-        wave_ = sum(h * np.sin(2 * np.pi * freq * (k + 1) * t) for k, h in enumerate(harm))
-        out[s:s + n] += vel * env * wave_
-    peak = np.abs(out).max()
-    return out / peak * 0.8 if peak > 0 else out
+        attack = dur if layer == "riser" else LAYER_ATTACK[layer]
+        env = np.minimum(t / attack, 1.0) ** (2 if layer == "riser" else 1) * np.exp(-t / LAYER_DECAY[layer])
+        env = env * np.clip((dur + release - t) / release, 0.0, 1.0)
+        roll = 0.15 + 0.6 * bright
+        if layer == "riser":
+            roll = 0.1 + 0.7 * np.minimum(t / dur, 1.0)
+        if layer in ("swell", "riser"):
+            phase = 2 * np.pi * np.cumsum(freq * 2 ** (t / dur).clip(max=1.0)) / sr
+        else:
+            phase = 2 * np.pi * freq * t
+        voice = sum(roll ** k * np.sin((k + 1) * phase) for k in range(6) if freq * (k + 1) < sr / 2)
+        mono = vel * env * voice
+        angle = (pan + 1) * np.pi / 4
+        out[s:s + n, 0] += mono * np.cos(angle)
+        out[s:s + n, 1] += mono * np.sin(angle)
+    return normalise_loudness(out, sr)
+
+
+def block_db(audio, sr, block=1.0):
+    mono = audio.mean(axis=1) if audio.ndim == 2 else audio
+    size = int(block * sr)
+    blocks = mono[:len(mono) // size * size].reshape(-1, size)
+    return 10 * np.log10(np.maximum((blocks ** 2).mean(axis=1), 1e-12))
+
+
+def normalise_loudness(audio, sr, target_db=-20.0, peak=0.95):
+    db = block_db(audio, sr)
+    gated = db[db > db.max() - 30]
+    if len(gated) == 0:
+        return audio
+    gain = 10 ** ((target_db - 10 * np.log10(np.mean(10 ** (gated / 10)))) / 20)
+    return audio * min(gain, peak / max(np.abs(audio).max(), 1e-12))
+
+
+def loudness_range_db(audio, sr):
+    db = block_db(audio, sr)
+    db = np.sort(db[db > SILENCE_DB])
+    k = max(1, len(db) // 10)
+    return float(db[-k:].mean() - db[:k].mean())
 
 
 def write_wav(path, audio, sr):
     pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
     with wave.open(str(path), "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(pcm.shape[1] if pcm.ndim == 2 else 1)
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(pcm.tobytes())
@@ -139,6 +476,34 @@ def mux(video, wav, out):
          "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(out)], check=True)
 
 
+def tick_of(path):
+    m = re.findall(r"\d+", Path(path).name)
+    return int(m[-1]) if m else 0
+
+
+def expand_sources(patterns):
+    paths = sorted({p for pat in patterns for p in (glob.glob(pat) or [pat])}, key=tick_of)
+    return paths
+
+
+def load_run(paths):
+    runs = []
+    for path in paths:
+        d = np.load(path)
+        runs.append((d["P"], d["alive"], d["typ"]))
+    P, alive, typ = runs[0]
+    how = "single file"
+    for P2, alive2, typ2 in runs[1:]:
+        if not np.array_equal(typ, typ2) or P2.shape[1] != P.shape[1]:
+            raise ValueError("snapshots differ in particle set")
+        cumulative = len(P2) >= len(P) and np.array_equal(P2[:len(P)], P)
+        if cumulative:
+            P, alive, how = P2, alive2, "cumulative, latest file used"
+        else:
+            P, alive, how = np.concatenate([P, P2]), np.concatenate([alive, alive2]), "concatenated"
+    return P, alive, typ, how
+
+
 def step(name, fn):
     log("START", name)
     try:
@@ -150,34 +515,67 @@ def step(name, fn):
     return result
 
 
+def report(axes, frozen, audio, sr, core, fps):
+    n = len(axes["harmony"])
+    q = [0, n // 4, n // 2, 3 * n // 4, n - 1]
+    for k in AXES:
+        log("INFO", f"{k} at saved frames {' '.join(f'{i}:{axes[k][i]:.3f}' for i in q)}"
+            f" bins {np.bincount(np.minimum((axes[k] * 5).astype(int), 4), minlength=5) / n}")
+    rho = spearmanr(np.array([axes[k] for k in AXES]), axis=1)[0]
+    log("INFO", "spearman " + str(np.round(rho, 2).tolist()))
+    cq = [0, len(core) // 4, len(core) // 2, 3 * len(core) // 4, len(core) - 1]
+    log("INFO", "gas core count at video frames " + " ".join(f"{i}:{core[i]:.0f}" for i in cq))
+    log("INFO", "marker times s " + str([round(t, 3) for t in marker_times(core, fps)]))
+    log("INFO", f"frozen axes {frozen}; loudness range {loudness_range_db(audio, sr):.1f} dB"
+        f" over blocks above {SILENCE_DB:.0f} dB, silent block fraction {(block_db(audio, sr) <= SILENCE_DB).mean():.2f}")
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--src", required=True)
+    ap = argparse.ArgumentParser(description="Offline two-pass sonification: axes and cues are computed from the whole run, so the generator reads future frames to anticipate events. It is not a predictor and cannot be used live.")
+    ap.add_argument("--src", required=True, action="append")
     ap.add_argument("--video")
     ap.add_argument("--out")
     ap.add_argument("--wav", required=True)
     ap.add_argument("--fps", type=float, default=40)
     ap.add_argument("--seed", type=int, default=4738)
     ap.add_argument("--interp", type=int, default=5)
+    ap.add_argument("--events-json")
+    ap.add_argument("--events-npz")
+    ap.add_argument("--lookahead-seconds", type=float, default=2.0, help="riser lead time before detected events")
     a = ap.parse_args()
     if bool(a.video) != bool(a.out):
         ap.error("--video and --out go together")
     if a.video and not shutil.which("ffmpeg"):
         ap.error("ffmpeg not found")
 
-    def load():
-        d = np.load(a.src)
-        return d["P"], d["alive"], d["typ"]
-
-    P, alive, typ = step("load", load)
-    saved = step("structure index", lambda: structure_index(P, alive, typ))
-    q = [0, len(saved) // 4, len(saved) // 2, 3 * len(saved) // 4, len(saved) - 1]
-    log("INFO", "index at saved frames " + " ".join(f"{k}:{saved[k]:.3f}" for k in q))
-    index = interpolate_index(saved, a.interp)
-    duration = len(index) / a.fps
-    events = step("note events", lambda: note_events(index, a.fps, a.seed))
+    paths = expand_sources(a.src)
+    P, alive, typ, how = step("load", lambda: load_run(paths))
+    log("INFO", f"{len(paths)} snapshot files, {len(P)} saved frames ({how})")
+    saved, frozen = step("axes", lambda: axes_from_run(P, alive, typ))
+    axes = {k: interpolate_index(v, a.interp) for k, v in saved.items()}
+    duration = len(axes["harmony"]) / a.fps
+    core_saved = core_count_series(P, alive, typ)
+    core = interpolate_index(core_saved, a.interp)
+    saved_fps = a.fps / a.interp
+    if a.events_json and a.events_npz:
+        cues, strengths = step("load events", lambda: load_events(a.events_json, a.events_npz, saved_fps))
+    else:
+        cues = step("detect events", lambda: detect_events(core_saved, ejection_series(P, alive, typ), saved_fps))
+        strengths = event_strengths(cues, len(P), saved_fps)
+    check_scene_length(strengths, len(P))
+    scene, blend = select_scene(scene_strengths({k: interpolate_index(v, a.interp) for k, v in strengths.items()}),
+                                hold=round(a.fps))
+    occupancy = {name: round(float((scene == i).mean()), 3) for i, name in enumerate(SCENES)}
+    log("INFO", f"scene occupancy {occupancy}, mean blend {blend.mean():.3f}")
+    per_min = len(cues) / (duration / 60)
+    log("INFO", f"{len(cues)} events, {per_min:.1f} per minute" + (" (above 12 per minute: threshold too loose)" if per_min > 12 else ""))
+    for t, kind, z in cues:
+        log("INFO", f"event {kind} at {t:.3f} s (video frame {round(t * a.fps)}), strength {z:.2f}")
+    events = step("note events", lambda: note_events(axes, a.fps, a.seed, core=core, cues=cues, lookahead=a.lookahead_seconds,
+                                                       scenes=(scene, blend)))
     log("INFO", f"{len(events)} events, {duration:.3f} s")
     audio = step("render", lambda: render(events, SR, duration))
+    report(saved, frozen, audio, SR, core, a.fps)
     step("write wav", lambda: write_wav(a.wav, audio, SR))
     with wave.open(a.wav) as w:
         wav_s = w.getnframes() / w.getframerate()
