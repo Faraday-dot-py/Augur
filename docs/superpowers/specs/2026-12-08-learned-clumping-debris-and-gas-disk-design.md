@@ -37,14 +37,28 @@ Accuracy against the reference matters most, ahead of video quality and particle
 - star-disk: star plus a disk of gas and solid particles, seeded with a few small clumps among loose particles.
 - black-hole-gas: black hole plus gas disk.
 
-## Learned model
-- Start from `scripts/scatter_field.py` ScatterField with `massfeat`; add a particle-type input.
-- Short range: a learned neighbour pair term taking gap, relative velocity and types (compare `scripts/scatter_contact.py`).
-  Cost stays linear in particle count.
-- Central star/black hole pull is learned from source mass. Learned first. If it misses its pass line, compute that one force exactly
-  and carry on (Adam, 2026-12-08); report which was used. All other forces stay learned.
-- Known risk: mass-ratio support has never passed here (fine-tunes failed the in-distribution gate; stage-1 mass channels
-  ended inconclusive, undertrained).
+## Learned models (revised with Adam, 2026-12-08)
+One model per force; accelerations are summed on each particle. Gravity is never switched off by density. Local models act
+only where a partner of the right type is in reach, so they gate themselves; no average-mass switch.
+
+| Model | Runs on | Algorithm: reuse or new | Fallback if it misses its pass line |
+|---|---|---|---|
+| Gravity | every particle | reuse `ScatterField` (`scripts/scatter_field.py`), wider grid, retrained for light masses | Barnes-Hut (`scripts/barnes_hut_2d.py`) |
+| Star / black hole pull | every particle | new: small network of distance, times central mass, radial; equal and opposite on the centre | exact formula |
+| Contact | solids with a solid in reach | partly reuse the pair design in `scripts/scatter_contact.py`; trained from scratch | reference formula on neighbour pairs |
+| Gas | gas with gas in reach | new: local density pass, then pair network | reference formula on neighbour pairs |
+| Drag | gas-solid in reach | new: pair network | reference formula on neighbour pairs |
+| Neighbour search | local forces | reuse the scatter field's cell list | none |
+
+- Neighbour models see at most the 16 nearest, so cost is linear in particle count at any density. Gas reach is set so the
+  reference stays within that (shorten the reach if not). Pairwise terms are acceptable to Adam; optimise where possible.
+- The gravity grid must cover the scenes: the current one is 64 units wide and disks reach radius 120. Keep cell size 0.5 and
+  widen (about 256 units, 512 cells); scenes are not shrunk.
+- Barnes-Hut runs beside the learned gravity from the start. It was 2-8x more accurate than the scatter field at 1e4-1e5
+  (job 11172, KILL). Any fallback used is reported as not learned.
+- Models are trained and scored separately against their own reference force, then run together; joint fine-tune only if the
+  combination fails.
+- The central term replaces plain mass retraining of the grid, which did not pass (jobs 13166, 13236, 13869).
 
 ## Stages (each trained and scored on its own against a frozen baseline)
 1. Reference simulation and videos.
@@ -64,14 +78,14 @@ Accuracy against the reference matters most, ahead of video quality and particle
 - Star-disk growth (Adam, 2026-12-08): in the reference the largest clump must at least double in mass, or the scene is not
   valid for scoring; the model is then held to the largest-clump line above.
 - A stage that does not pass gets up to two separate fix attempts, then work stops and Adam gets the results (2026-12-08).
-- Every learned arm must also beat the same model with the new pair term switched off.
+- Every learned arm must also beat the same setup retrained without that stage's new model.
 
 ## Calls made by Claude after the builder check (correct any)
-- The short-range term may also take each particle's local density (one extra neighbour pass, still linear cost), because
-  gas pressure depends on all neighbours together.
+- The gas model takes each particle's local density, because gas pressure depends on all neighbours together.
 - Central pull: anything short of the star-with-solid-disk pass line (stage 3) triggers the exact-force fallback.
+- Stage 1 also measures each force's size against local density, to see where short-range gravity could be skipped.
 - Pass lines are scored at about 1e4 particles, on held-out seeds, even if training scenes are smaller.
-- The "pair term off" comparison is retrained without the term, not just zeroed.
+- The "local models off" comparison is retrained without the term, not just zeroed.
 
 ## Constraints
 Seed 4738. 50 epochs. Training on Polaris, one GPU by default, never more than two. Runs over 1 h checkpoint full state,

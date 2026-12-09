@@ -16,6 +16,7 @@
 - Types: 0 solid, 1 gas, 2 star, 3 black hole. G=1, gravity softening 0.5, output tick dt=0.1.
 - Solid and gas particle mass is `100/n`, star and black hole mass 1000. Unit masses would give impact speeds the timestep cannot resolve.
 - Seed 4738. Runs over 1 h checkpoint full state, resume, trap SIGTERM. Never more than 2 GPUs, one by default.
+- The reference saves each force separately: `gravity`, `central`, `contact`, `gas`, `drag`.
 - No comments unless the why is non-obvious. Descriptive names.
 
 ## Review Focus
@@ -65,7 +66,7 @@ def test_neighbour_pairs_match_brute_force(outlier):
 **Interfaces:**
 - Consumes `neighbour_pairs`; `exact_acc(pos, eps, mass)` from `scripts/scatter_scaling_ops.py`.
 - Produces `@dataclass Params(radius=0.25, k=2000.0, gamma=10.0, cohesion=20.0, cohesion_width=0.1, h=1.5, sound=1.0, viscosity=1.0, drag=1.0, eps=0.5, r_s=2.0, capture=6.0)`
-- Produces `acceleration(pos, vel, mass, typ, alive, p: Params) -> Tensor[N,2]`
+- Produces `accelerations(pos, vel, mass, typ, alive, p: Params) -> dict[str, Tensor[N,2]]` with keys `gravity` (pairs of two light particles), `central` (any pair with a star or black hole, both sides), `contact`, `gas`, `drag`. The integrator uses their sum.
 
 Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, `vn = (v_i - v_j)·n`):
 - solid-solid, scalar along `n`: `d<0`: `-k*d`; `0<d<cohesion_width`: `-cohesion*4*u*(1-u)`; for any `d<cohesion_width` add `-gamma*vn`. This is an acceleration, not a force (solids all have equal mass), so stability does not depend on particle mass.
@@ -74,9 +75,10 @@ Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, 
 - gravity: all alive pairs, softened. Any pair involving a black hole replaces softened Newtonian with magnitude `m_bh / max(r - r_s, r_s)^2` on the other particle, with equal and opposite force on the black hole.
 
 - [ ] **Step 1: Write failing tests** (helper `scene(pos, vel, typ, mass)` builds the tensors)
-  - `test_momentum_conserved`: 300 random particles, types mixed 0,1,2,3: `(mass[:,None]*a).sum(0).abs().max() < 1e-8 * (mass[:,None]*a).abs().sum()`.
-  - `test_coincident_particles_finite`: two solids and two gas at one point: `torch.isfinite(a).all()`.
+  - `test_momentum_conserved`: 300 random particles, types mixed 0,1,2,3: for every key, `(mass[:,None]*a).sum(0).abs().max() <= 1e-8 * (mass[:,None]*a).abs().sum()`.
+  - `test_coincident_particles_finite`: two solids and two gas at one point: `torch.isfinite(a).all()` for every key.
   - `test_cohesion_attracts_then_breaks`: `Params(eps=0.5)` with gravity subtracted: two resting solids at `r = 0.55` attract; at `r = 0.65` contact acceleration is `0` (abs < 1e-9).
+  - `test_central_separated`: scene with no star or black hole has `central` exactly zero; star plus one particle has `gravity` exactly zero.
   - `test_overlap_repels`: at `r = 0.4` they separate.
   - `test_gas_pushes_apart` and `test_single_type_scene` (all gas, then all solid): finite, and two gas particles at `r = 0.5` have outward contact-free acceleration.
 - [ ] **Step 2:** Run; expect FAIL. **Step 3:** Implement. **Step 4:** Run; expect PASS.
@@ -125,12 +127,12 @@ Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, 
 
 **Files:** Create `scripts/clump_run.py`, `scripts/polaris_clump_reference_calibration.sh`; Test `tests/test_clump_run.py`; Modify `docs/debugging/experiment-log.md`
 
-**Interfaces:** CLI `--scene {impact,star_disk,black_hole_gas} --n --ticks --seed --speed-ratio --out DIR --resume`. Writes `DIR/traj.npz` (`P` (T,N,2), `V`, `M` (T,N), `typ`, `alive` (T,N)), `DIR/result.json` (momentum drift, largest clump mass at start and end), `DIR/ckpt.pt` (full state and tick), `DIR/video.mp4`. Fails nonzero on non-finite state or on a foreign `result.json` (different arguments).
+**Interfaces:** CLI `--scene {impact,star_disk,black_hole_gas} --n --ticks --seed --speed-ratio --out DIR --resume`. Writes `DIR/traj.npz` (`P` (T,N,2), `V`, `M` (T,N), `typ`, `alive` (T,N), and per-force `A_gravity, A_central, A_contact, A_gas, A_drag` (T,N,2) at each saved tick), `DIR/result.json` (momentum drift, largest clump mass at start and end, median magnitude of each force in 8 local-density bins, 99th percentile neighbour count within `h` and within `2*radius+cohesion_width`), `DIR/ckpt.pt` (full state and tick), `DIR/video.mp4`. Fails nonzero on non-finite state or on a foreign `result.json` (different arguments).
 
 - [ ] **Step 1: Write failing test** `test_resume_matches_uninterrupted`: 100 particles, 20 ticks straight vs stop at 10 then `--resume`: `P` equal to 1e-9. And `test_foreign_result_rejected`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement with timestamped START/DONE/FAIL lines and SIGTERM checkpoint. **Step 4:** PASS.
 - [ ] **Step 5:** Commit `clumping reference: runner with checkpoint and video`.
-- [ ] **Step 6:** Before submitting, write the pass lines in the experiment log: momentum drift < 1e-4 (impact); largest fraction >= 0.9 at speed ratio 0.5 and < 0.5 at ratio 6; star-disk largest clump at least doubles.
+- [ ] **Step 6:** Before submitting, write the pass lines in the experiment log: momentum drift < 1e-4 (impact); largest fraction >= 0.9 at speed ratio 0.5 and < 0.5 at ratio 6; star-disk largest clump at least doubles; 99th percentile neighbour counts at most 16 (shorten `h` if not).
 - [ ] **Step 7:** Submit one 1-GPU job at n=1e4: impact at ratios 0.5, 1, 2, 4, 6 and both disks. Record start, predicted end and limit; arm a wakeup.
 - [ ] **Step 8:** Fresh reviewers: one recomputes the numbers, one describes the videos with `docs/debugging/frame-artifact-review-prompt.md`. Log the verdict. Constants may be retuned at most twice; then stop and report to Adam.
 - [ ] **Step 9:** Commit results, key metrics in the message.
