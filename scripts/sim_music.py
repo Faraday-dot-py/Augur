@@ -546,6 +546,8 @@ def main():
     ap.add_argument("--interp", type=int, default=5)
     ap.add_argument("--events-json")
     ap.add_argument("--events-npz")
+    ap.add_argument("--bodies", action="store_true", help="add the seven-largest-bodies voice layer")
+    ap.add_argument("--bodies-json", help="write the body tracker summary here")
     ap.add_argument("--lookahead-seconds", type=float, default=2.0, help="riser lead time before detected events")
     a = ap.parse_args()
     if bool(a.video) != bool(a.out):
@@ -580,6 +582,19 @@ def main():
                                                        scenes=(scene, blend)))
     log("INFO", f"{len(events)} events, {duration:.3f} s")
     audio = step("render", lambda: render(events, SR, duration))
+    if a.bodies:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from scripts import sim_bodies
+        analysis = step("bodies", lambda: sim_bodies.analyse(P, alive, typ, saved_fps=saved_fps))
+        info = sim_bodies.summary(analysis, saved_fps, len(P) / saved_fps)
+        sim_bodies.report(analysis, info, saved_fps)
+        layer, voice_events, bars = step("body voices", lambda: sim_bodies.body_audio(analysis, a.fps, a.interp, SR, duration, a.seed))
+        log("INFO", f"{len(voice_events)} body notes, phrase length {bars} bar(s)")
+        audio = normalise_loudness(audio + layer, SR)
+        if a.bodies_json:
+            params = {"link": sim_bodies.LINK, "min_neighbours": sim_bodies.MIN_NEIGHBOURS, "min_body": sim_bodies.MIN_BODY,
+                      "saved_fps": saved_fps, "src": [str(p) for p in paths], "seed": a.seed, "body_notes": len(voice_events)}
+            step("write bodies json", lambda: sim_bodies.save_json(a.bodies_json, info, params))
     report(saved, frozen, audio, SR, core, a.fps)
     step("write wav", lambda: write_wav(a.wav, audio, SR))
     with wave.open(a.wav) as w:
