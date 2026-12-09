@@ -40,7 +40,7 @@ def signature(a):
     code = b"".join(Path(m.__file__).read_bytes() for m in (clump_ref, clump_scenes, scatter_scaling_ops))
     return {"scene": a.scene, "n": a.n, "ticks": a.ticks, "seed": a.seed,
             "speed_ratio": a.speed_ratio if a.scene == "impact" else None, "save_every": a.save_every, "substeps": a.substeps,
-            "params": asdict(Params()), "code": hashlib.sha256(code).hexdigest()[:16]}
+            "params": asdict(Params(barotropic=a.barotropic, rho_crit=a.rho_crit)), "code": hashlib.sha256(code).hexdigest()[:16]}
 
 
 def replace_with(path, write):
@@ -167,7 +167,7 @@ def render_video(out, scene, size=1080, fps=20):
 
 
 def simulate(a, out, stop):
-    p = Params()
+    p = Params(barotropic=a.barotropic, rho_crit=a.rho_crit)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     sig = signature(a)
     ckpt_path = out / "ckpt.pt"
@@ -228,6 +228,8 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=4738)
     parser.add_argument("--speed-ratio", type=float, default=1.0)
     parser.add_argument("--substeps", type=int, default=20)
+    parser.add_argument("--barotropic", action="store_true")
+    parser.add_argument("--rho-crit", type=float, default=0.2122)
     parser.add_argument("--save-every", type=int, default=10)
     parser.add_argument("--ckpt-every", type=int, default=200)
     parser.add_argument("--out", type=Path, required=True)
