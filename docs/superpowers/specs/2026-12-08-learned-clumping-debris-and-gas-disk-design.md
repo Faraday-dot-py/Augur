@@ -63,6 +63,13 @@ Accuracy against the reference matters most, ahead of video quality and particle
   Pass <= 0.10, kill > 0.30. Star-disk also: largest-clump mass within 25% of reference (kill > 60%).
 - Every learned arm must also beat the same model with the new pair term switched off.
 
+## Calls made by Claude after the builder check (correct any)
+- The short-range term may also take each particle's local density (one extra neighbour pass, still linear cost), because
+  gas pressure depends on all neighbours together.
+- Central pull: anything short of the star-with-solid-disk pass line (stage 3) triggers the exact-force fallback.
+- Pass lines are scored at about 1e4 particles, on held-out seeds, even if training scenes are smaller.
+- The "pair term off" comparison is retrained without the term, not just zeroed.
+
 ## Constraints
 Seed 4738. 50 epochs. Training on Polaris, one GPU by default, never more than two. Runs over 1 h checkpoint full state,
 resume and trap SIGTERM. Fresh-reviewer check and diagnostic video on every result. Log every experiment.
