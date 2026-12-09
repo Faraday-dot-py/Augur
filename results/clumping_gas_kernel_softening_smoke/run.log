@@ -1,0 +1,18 @@
+[2026-12-09T01:01:26] cutout frame tick 8910: 2064 particles, gas 1256
+[2026-12-09T01:01:26] START baseline
+[2026-12-09T01:01:27] baseline tick 0 max gas neighbours 487 gas with >100 700 min gas softening 0.108
+[2026-12-09T01:04:18] baseline tick 30 max gas neighbours 633 gas with >100 743 min gas softening 0.071
+[2026-12-09T01:07:04] baseline tick 60 max gas neighbours 825 gas with >100 797 min gas softening 0.041
+[2026-12-09T01:10:21] baseline tick 90 max gas neighbours 946 gas with >100 913 min gas softening 0.036
+[2026-12-09T01:10:21] DONE baseline
+[2026-12-09T01:10:21] START kernel-softening
+[2026-12-09T01:10:21] kernel-softening tick 0 max gas neighbours 487 gas with >100 700 min gas softening 0.108
+[2026-12-09T01:13:21] kernel-softening tick 30 max gas neighbours 727 gas with >100 699 min gas softening 0.042
+[2026-12-09T01:16:42] kernel-softening tick 60 max gas neighbours 775 gas with >100 777 min gas softening 0.040
+[2026-12-09T01:21:39] kernel-softening tick 90 max gas neighbours 749 gas with >100 746 min gas softening 0.040
+[2026-12-09T01:26:19] kernel-softening tick 120 max gas neighbours 754 gas with >100 740 min gas softening 0.040
+[2026-12-09T01:30:10] kernel-softening tick 150 max gas neighbours 748 gas with >100 716 min gas softening 0.040
+[2026-12-09T01:30:10] DONE kernel-softening
+[2026-12-09T01:30:10] baseline: 0:487/700 30:633/743 60:825/797 90:946/913
+[2026-12-09T01:30:10] kernel-softening: 0:487/700 30:727/699 60:775/777 90:749/746 120:754/740 150:748/716
+[2026-12-09T01:30:10] FINISHED

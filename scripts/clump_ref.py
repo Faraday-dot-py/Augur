@@ -24,6 +24,8 @@ class Params:
     eps: float = 0.5
     r_s: float = 2.0
     capture: float = 6.0
+    gas_kernel_softening: bool = False
+    softening_eta: float = 1.2
 
 
 def neighbour_pairs(pos, h, alive):
@@ -56,6 +58,39 @@ def light_gravity(pos, mass, light, p):
     out = torch.zeros_like(pos)
     if light.any():
         out[light] = ops.exact_acc(pos[light], p.eps, mass[light], elems=GRAVITY_CHUNK_ELEMS)
+    return out
+
+
+def gas_density(pos, mass, i, j, p):
+    r, _ = separation(pos, i, j)
+    q = (1 - r / p.h).clamp_min(0)
+    norm = 10 / (math.pi * p.h ** 2)
+    return (mass * norm).index_add(0, i, mass[j] * norm * q ** 3)
+
+
+def gas_softening(pos, mass, typ, i, j, p):
+    # the sim is 2D, so h = eta * (m / rho) ** (1 / 2); solids keep p.eps
+    eps = torch.full_like(mass, p.eps)
+    gas = typ == GAS
+    rho = gas_density(pos, mass, i, j, p)
+    eps[gas] = p.softening_eta * (mass[gas] / rho[gas]).sqrt()
+    return eps
+
+
+def pair_softened_gravity(pos, mass, light, eps, elems=GRAVITY_CHUNK_ELEMS):
+    out = torch.zeros_like(pos)
+    idx = light.nonzero(as_tuple=True)[0]
+    p, m, e = pos[idx], mass[idx], eps[idx]
+    n = len(idx)
+    c = max(1, int(elems / max(n, 1)))
+    for s in range(0, n, c):
+        t = min(n, s + c)
+        d = p[None, :, :] - p[s:t, None, :]
+        r2 = (d ** 2).sum(-1) + (0.5 * (e[s:t, None] + e[None, :])) ** 2
+        inv = r2 ** -1.5
+        k = torch.arange(s, t, device=pos.device)
+        inv[k - s, k] = 0.0
+        out[idx[s:t]] = (d * (inv * m[None, :])[..., None]).sum(1)
     return out
 
 
@@ -115,8 +150,14 @@ def accelerations(pos, vel, mass, typ, alive, p: Params):
     solid = (typ[i] == SOLID) & (typ[j] == SOLID) & (r2 < contact_range ** 2)
     gas = (typ[i] == GAS) & (typ[j] == GAS) & (r2 < p.h ** 2)
     mixed = (typ[i] != typ[j]) & (r2 < p.h ** 2)
+    if p.gas_kernel_softening:
+        gas_pairs = (typ[i] == GAS) & (typ[j] == GAS) & (r2 < p.h ** 2)
+        eps = gas_softening(pos, mass, typ, i[gas_pairs], j[gas_pairs], p)
+        gravity = pair_softened_gravity(pos, mass, light, eps)
+    else:
+        gravity = light_gravity(pos, mass, light, p)
     return {
-        "gravity": light_gravity(pos, mass, light, p),
+        "gravity": gravity,
         "central": central_gravity(pos, mass, typ, alive, p),
         "contact": contact_acc(pos, vel, i[solid], j[solid], p),
         "gas": gas_acc(pos, vel, mass, i[gas], j[gas], p),
