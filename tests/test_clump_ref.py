@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from scripts.clump_ref import neighbour_pairs
+from scripts.clump_ref import Params, accelerations, neighbour_pairs
 
 
 def brute(pos, h, alive):
@@ -20,3 +20,97 @@ def test_neighbour_pairs_match_brute_force(outlier):
     i, j = neighbour_pairs(pos, 1.5, alive)
     assert set(zip(i.tolist(), j.tolist())) == brute(pos, 1.5, alive)
     assert len(i) == len(brute(pos, 1.5, alive))
+
+
+KEYS = {"gravity", "central", "contact", "gas", "drag"}
+
+
+def scene(pos, vel, typ, mass):
+    return (torch.tensor(pos, dtype=torch.float64), torch.tensor(vel, dtype=torch.float64),
+            torch.tensor(mass, dtype=torch.float64), torch.tensor(typ), torch.ones(len(typ), dtype=torch.bool))
+
+
+def pair(r, typ, vel=((0.0, 0.0), (0.0, 0.0)), mass=(1.0, 1.0)):
+    return scene([[0.0, 0.0], [r, 0.0]], [list(v) for v in vel], list(typ), list(mass))
+
+
+def forces(s, p=None):
+    return accelerations(*s, p or Params(eps=0.5))
+
+
+def test_momentum_conserved():
+    gen = torch.Generator().manual_seed(4738)
+    n = 300
+    pos = torch.rand(n, 2, generator=gen, dtype=torch.float64) * 8
+    vel = torch.randn(n, 2, generator=gen, dtype=torch.float64)
+    typ = torch.randint(0, 2, (n,), generator=gen)
+    typ[:4] = torch.tensor([2, 3, 2, 3])
+    mass = torch.where(typ >= 2, 1000.0, 100.0 / n).double()
+    alive = torch.rand(n, generator=gen) > 0.1
+    alive[:4] = True
+    a = accelerations(pos, vel, mass, typ, alive, Params())
+    assert set(a) == KEYS
+    for key, acc in a.items():
+        force = mass[:, None] * acc
+        assert force.abs().sum() > 0, key
+        assert force.sum(0).abs().max() <= 1e-8 * force.abs().sum(), key
+        assert (acc[~alive] == 0).all(), key
+
+
+def test_coincident_particles_finite():
+    s = scene([[1.0, 1.0]] * 6, [[float(i), 0.0] for i in range(6)], [0, 0, 1, 1, 2, 3],
+              [1.0, 1.0, 1.0, 1.0, 1000.0, 1000.0])
+    for key, acc in forces(s).items():
+        assert torch.isfinite(acc).all(), key
+
+
+def test_cohesion_attracts_then_breaks():
+    near = forces(pair(0.55, (0, 0)))["contact"]
+    assert near[0, 0] > 0 and near[1, 0] < 0
+    assert near[0, 0].item() == pytest.approx(20.0)
+    assert forces(pair(0.65, (0, 0)))["contact"].abs().max() < 1e-9
+
+
+def test_overlap_repels():
+    a = forces(pair(0.4, (0, 0)))["contact"]
+    assert a[0, 0].item() == pytest.approx(-200.0) and a[1, 0].item() == pytest.approx(200.0)
+
+
+def test_central_separated():
+    assert (forces(pair(1.0, (0, 1)))["central"] == 0).all()
+    a = forces(pair(1.0, (2, 0), mass=(1000.0, 1.0)))
+    assert (a["gravity"] == 0).all()
+    assert a["central"][1, 0].item() == pytest.approx(-1000.0 / 1.25 ** 1.5)
+    assert a["central"][0, 0].item() == pytest.approx(1.0 / 1.25 ** 1.5)
+
+
+def test_black_hole_law():
+    for r, denom in ((7.0, 5.0), (1.0, 2.0)):
+        a = forces(pair(r, (3, 0), mass=(1000.0, 1.0)))["central"]
+        assert a[1, 0].item() == pytest.approx(-1000.0 / denom ** 2)
+        assert a[0, 0].item() == pytest.approx(1.0 / denom ** 2)
+
+
+def test_gas_pushes_apart():
+    a = forces(pair(0.5, (1, 1)))
+    assert a["gas"][0, 0] < 0 and a["gas"][1, 0] > 0
+    assert (a["contact"] == 0).all() and (a["drag"] == 0).all()
+
+
+def test_drag_opposes_approach():
+    a = forces(pair(0.75, (1, 0), vel=((2.0, 0.0), (0.0, 0.0)), mass=(0.5, 2.0)))["drag"]
+    assert a[0, 0].item() == pytest.approx(-0.125 * 2.0 / 0.5)
+    assert a[1, 0].item() == pytest.approx(0.125 * 2.0 / 2.0)
+
+
+@pytest.mark.parametrize("kind", [0, 1, 2, 3])
+def test_single_type_scene(kind):
+    for acc in forces(pair(0.5, (kind, kind))).values():
+        assert torch.isfinite(acc).all()
+
+
+def test_nothing_alive():
+    s = pair(0.5, (0, 1))
+    s[4][:] = False
+    for acc in forces(s).values():
+        assert (acc == 0).all()
