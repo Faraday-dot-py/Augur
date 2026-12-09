@@ -14,6 +14,7 @@
 - Work in `/home/awebb/Research/Augur-clumping`. Tests: `/usr/bin/python3 -m pytest` (no local GPU; tests run on CPU with at most 600 particles).
 - 2D, fixed particle count, kick-drift-kick, state is position, velocity, mass, type. No stored bonds.
 - Types: 0 solid, 1 gas, 2 star, 3 black hole. G=1, gravity softening 0.5, output tick dt=0.1.
+- Solid and gas particle mass is `100/n`, star and black hole mass 1000. Unit masses would give impact speeds the timestep cannot resolve.
 - Seed 4738. Runs over 1 h checkpoint full state, resume, trap SIGTERM. Never more than 2 GPUs, one by default.
 - No comments unless the why is non-obvious. Descriptive names.
 
@@ -67,7 +68,7 @@ def test_neighbour_pairs_match_brute_force(outlier):
 - Produces `acceleration(pos, vel, mass, typ, alive, p: Params) -> Tensor[N,2]`
 
 Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, `vn = (v_i - v_j)·n`):
-- solid-solid, scalar along `n`: `d<0`: `-k*d`; `0<d<cohesion_width`: `-cohesion*4*u*(1-u)`; for any `d<cohesion_width` add `-gamma*vn`. Divide by `m_i` for acceleration.
+- solid-solid, scalar along `n`: `d<0`: `-k*d`; `0<d<cohesion_width`: `-cohesion*4*u*(1-u)`; for any `d<cohesion_width` add `-gamma*vn`. This is an acceleration, not a force (solids all have equal mass), so stability does not depend on particle mass.
 - gas-gas: `W(r) = 10/(pi h^2) * (1-r/h)^3`; `rho_i` includes self; `P = sound^2 * rho`; `a_i = -sum_j m_j (P_i/rho_i^2 + P_j/rho_j^2 + Q_ij) grad_i W`, `Q_ij = viscosity * max(0, -(v_ij·r_ij)) / (r^2 + 0.01 h^2) * 2/(rho_i+rho_j)`.
 - gas-solid: force on i `= -drag * (1-r/h)^3 * (v_ij·rhat) * rhat`, equal and opposite on j.
 - gravity: all alive pairs, softened. Any pair involving a black hole replaces softened Newtonian with magnitude `m_bh / max(r - r_s, r_s)^2` on the other particle, with equal and opposite force on the black hole.
@@ -92,7 +93,7 @@ Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, 
 - [ ] **Step 1: Write failing tests**
   - `test_two_captures_same_step`: black hole mass 100 at origin, two unit particles inside capture: after one step `mass[bh] == 102`, total momentum unchanged to 1e-9, both dead.
   - `test_momentum_drift_without_central_body`: 200 solids, 100 ticks: `|P(T)-P(0)| < 1e-4 * (m*|v|).sum()`.
-  - `test_kepler_orbit_closes`: star 1e5, one particle circular at r=80, one period: radius within 1%.
+  - `test_kepler_orbit_closes`: star 1000, one particle of mass 0.01 circular at r=80, one period: radius within 1%.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement kick-drift-kick, capture checked each substep. **Step 4:** PASS.
 - [ ] **Step 5:** Commit `clumping reference: integrator and black hole capture`.
 
@@ -100,7 +101,7 @@ Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, 
 
 **Files:** Create `scripts/clump_scenes.py`; Test `tests/test_clump_scenes.py`
 
-**Interfaces:** Produces `impact(n, speed_ratio, seed)`, `star_disk(n, seed, gas_frac=0.5, star_mass=1e5, r_in=60, r_out=120, seed_clumps=5, clump_size=n//100)`, `black_hole_gas(n, seed, bh_mass=1e5, r_in=30, r_out=100)`; each returns the `step` state dict. `speed_ratio` is relative speed over mutual escape speed. Disks start on circular orbits; the central body is index 0; momentum is zeroed. `gas_frac=0` gives the stage-3 solid-only disk.
+**Interfaces:** Produces `impact(n, speed_ratio, seed)`, `star_disk(n, seed, gas_frac=0.5, star_mass=1000.0, r_in=60, r_out=120, seed_clumps=5, clump_size=n//100)`, `black_hole_gas(n, seed, bh_mass=1000.0, r_in=30, r_out=100)`; each returns the `step` state dict. `speed_ratio` is relative speed over mutual escape speed. Disks start on circular orbits; the central body is index 0; momentum is zeroed. `gas_frac=0` gives the stage-3 solid-only disk.
 
 - [ ] **Step 1: Write failing tests:** same seed gives identical tensors; particle count is `n` plus the central body; total momentum `< 1e-8`; no two solids overlap by more than `0.5*radius` at start; `star_disk(gas_frac=0)` has no type 1.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement (hex-packed aggregates). **Step 4:** PASS.
