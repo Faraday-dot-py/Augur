@@ -27,6 +27,7 @@ class Params:
     barotropic: bool = False
     rho_crit: float = 1.0
     adiabatic_index: float = 5 / 3
+    gas_solid_contact: bool = False
 
 
 def neighbour_pairs(pos, h, alive):
@@ -131,10 +132,12 @@ def accelerations(pos, vel, mass, typ, alive, p: Params):
     solid = (typ[i] == SOLID) & (typ[j] == SOLID) & (r2 < contact_range ** 2)
     gas = (typ[i] == GAS) & (typ[j] == GAS) & (r2 < p.h ** 2)
     mixed = (typ[i] != typ[j]) & (r2 < p.h ** 2)
+    # only overlapping gas-solid pairs, so contact_acc never reaches its cohesion branch for them
+    touch = solid | (mixed & (r2 < (2 * p.radius) ** 2)) if p.gas_solid_contact else solid
     return {
         "gravity": light_gravity(pos, mass, light, p),
         "central": central_gravity(pos, mass, typ, alive, p),
-        "contact": contact_acc(pos, vel, i[solid], j[solid], p),
+        "contact": contact_acc(pos, vel, i[touch], j[touch], p),
         "gas": gas_acc(pos, vel, mass, i[gas], j[gas], p),
         "drag": drag_acc(pos, vel, i[mixed], j[mixed], p),
     }

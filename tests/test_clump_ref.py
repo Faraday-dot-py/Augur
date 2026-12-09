@@ -210,3 +210,67 @@ def test_kepler_orbit_closes():
         assert (s["pos"][1] - s["pos"][0]).norm().item() == pytest.approx(r, rel=0.01)
     rel = s["pos"][1] - s["pos"][0]
     assert abs(math.atan2(rel[1], rel[0])) < 0.01
+
+
+GAS_SOLID = Params(gas_solid_contact=True)
+
+
+def test_gas_solid_contact_is_off_by_default():
+    assert not Params().gas_solid_contact
+    assert (forces(pair(0.4, (1, 0)))["contact"] == 0).all()
+
+
+@pytest.mark.parametrize("typ", [(1, 0), (0, 1)])
+def test_gas_solid_overlap_repels_like_solids(typ):
+    s = pair(0.4, typ, vel=((3.0, 0.0), (0.0, 0.0)))
+    a = forces(s, GAS_SOLID)
+    assert a["contact"][0, 0].item() == pytest.approx(-200.0 - 30.0)
+    assert a["contact"][1, 0].item() == pytest.approx(200.0 + 30.0)
+    off = forces(s)
+    for key in ("gravity", "central", "gas", "drag"):
+        assert torch.equal(a[key], off[key]), key
+
+
+@pytest.mark.parametrize("speed", [0.0, 3.0, -3.0])
+def test_gas_solid_has_no_cohesive_pull(speed):
+    s = pair(0.55, (1, 0), vel=((speed, 0.0), (0.0, 0.0)))
+    assert (forces(s, GAS_SOLID)["contact"] == 0).all()
+
+
+def test_gas_gas_has_no_contact():
+    assert (forces(pair(0.4, (1, 1)), GAS_SOLID)["contact"] == 0).all()
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_gas_solid_head_on(on):
+    s = state(pair(1.0, (1, 0), vel=((2.0, 0.0), (-2.0, 0.0)), mass=(0.05, 0.05)))
+    start = momentum(s)
+    closest = 1.0
+    for _ in range(100):
+        s = step(s, Params(gas_solid_contact=on), dt=0.005, substeps=1)
+        closest = min(closest, (s["pos"][1] - s["pos"][0])[0].item())
+    assert (momentum(s) - start).abs().max() < 1e-12
+    gap, closing = (s["pos"][1] - s["pos"][0])[0].item(), (s["vel"][0] - s["vel"][1])[0].item()
+    if on:
+        assert 0.2 < closest < 0.5 < gap and closing < 0
+    else:
+        assert gap < -0.5 and closing > 0
+
+
+def test_gas_solid_contact_conserves_momentum():
+    gen = torch.Generator().manual_seed(4738)
+    n = 300
+    s = state((torch.rand(n, 2, generator=gen, dtype=torch.float64) * 8,
+               torch.randn(n, 2, generator=gen, dtype=torch.float64),
+               torch.full((n,), 100.0 / n, dtype=torch.float64), torch.randint(0, 2, (n,), generator=gen),
+               torch.ones(n, dtype=torch.bool)))
+    a = accelerations(*s.values(), GAS_SOLID)["contact"]
+    assert not torch.equal(a, accelerations(*s.values(), Params())["contact"])
+    assert (a[s["typ"] == 1] != 0).any()
+    assert a.sum(0).abs().max() <= 1e-8 * a.abs().sum()
+    start = momentum(s)
+    scale = (s["mass"] * s["vel"].norm(dim=-1)).sum()
+    for _ in range(20):
+        s = step(s, GAS_SOLID)
+    assert all(torch.isfinite(s[key]).all() for key in ("pos", "vel"))
+    assert (momentum(s) - start).norm() < 1e-10 * scale

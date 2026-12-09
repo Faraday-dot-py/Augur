@@ -144,3 +144,20 @@ def test_substeps_reach_the_integrator_and_the_signature(tmp_path):
     assert clump_run.main(args(tmp_path / "a", extra=("--resume",))) == 3
     assert clump_run.main(args(tmp_path / "b")) == 0
     assert (final_pos(tmp_path / "a") - final_pos(tmp_path / "b")).abs().max().item() > 1e-9
+
+
+def test_gas_solid_contact_reaches_the_integrator_and_the_signature(tmp_path, monkeypatch):
+    real = clump_run.build_scene
+
+    def overlapping(a):
+        state = real(a)
+        state["pos"][-1] = state["pos"][1] + torch.tensor([0.3, 0.0], dtype=torch.float64)
+        return state
+
+    monkeypatch.setattr(clump_run, "build_scene", overlapping)
+    on, off = tmp_path / "a", tmp_path / "b"
+    assert clump_run.main(args(on, scene="star_disk", extra=("--gas-solid-contact",))) == 0
+    assert clump_run.main(args(off, scene="star_disk")) == 0
+    assert json.loads((on / "result.json").read_text())["args"]["params"]["gas_solid_contact"] is True
+    assert clump_run.main(args(on, scene="star_disk", extra=("--resume",))) == 3
+    assert (final_pos(on) - final_pos(off)).abs().max().item() > 1e-3
