@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=augur-clumping-star-disk-ten-times-longer
+#SBATCH --job-name=augur-clumping-star-disk-100k-ticks
 #SBATCH --qos=student-pleiades
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
@@ -7,16 +7,16 @@
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
-#SBATCH --time=06:00:00
+#SBATCH --time=12:00:00
 #SBATCH --dependency=afterany:20933
 #SBATCH --requeue
 #SBATCH --signal=B:TERM@300
 #SBATCH --open-mode=append
-#SBATCH --output=augur-clumping-star-disk-ten-times-longer-%j.log
+#SBATCH --output=augur-clumping-star-disk-100k-ticks-%j.log
 set -uo pipefail
 export PYTHONUNBUFFERED=1
-W=${W:-$HOME/augur-clumping-star-disk-ten-times-longer}
-O=results/clumping_star_disk_ten_times_longer
+W=${W:-$HOME/augur-clumping-star-disk-100k-ticks}
+O=results/clumping_star_disk_100k_ticks
 say() { echo "[$(date +%Y-%m-%dT%H:%M:%S)] $*"; }
 if [ ! -e $W/scripts ]; then
   mkdir -p $W/scripts && cp $HOME/augur-clumping-timestep-sensitivity/scripts/{clump_run,clump_ref,clump_scenes,clump_metrics,scatter_scaling_ops}.py $W/scripts/ || { say "FAIL stage code"; exit 2; }
@@ -41,12 +41,13 @@ T0=$(date +%s)
 PID=
 trap 'say "signal: checkpointing"; kill -TERM $PID 2>/dev/null; wait $PID; exit 143' TERM
 say "START star_disk"
-python scripts/clump_run.py --scene star_disk --n 10000 --seed 4738 --ticks 30000 --save-every 30 --ckpt-every 500 --out $O/star_disk --resume &
+python scripts/clump_run.py --scene star_disk --n 10000 --seed 4738 --ticks 100000 --save-every 30 --ckpt-every 2000 --out $O/star_disk --resume &
 PID=$!
 wait $PID
 RC=$?
 say "total seconds $(( $(date +%s) - T0 ))"
 if [ $RC -eq 0 ] && [ -s $O/star_disk/result.json ] && [ -s $O/star_disk/traj.npz ] && [ -s $O/star_disk/ckpt.pt ]; then
+  python -c "import numpy as np; t = np.load('$O/star_disk/traj.npz'); np.savez_compressed('$O/star_disk/video_frames.npz', P=t['P'], alive=t['alive'], typ=t['typ'])" || { say "FAIL video frames"; exit 1; }
   say "FINISHED star_disk ok"
 else
   say "FAIL star_disk exit $RC"
