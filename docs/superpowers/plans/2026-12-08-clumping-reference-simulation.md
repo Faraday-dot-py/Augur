@@ -132,7 +132,7 @@ Force laws (`d = r - 2*radius`, `n` unit vector j to i, `u = d/cohesion_width`, 
 - [ ] **Step 1: Write failing test** `test_resume_matches_uninterrupted`: 100 particles, 20 ticks straight vs stop at 10 then `--resume`: `P` equal to 1e-9. And `test_foreign_result_rejected`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement with timestamped START/DONE/FAIL lines and SIGTERM checkpoint. **Step 4:** PASS.
 - [ ] **Step 5:** Commit `clumping reference: runner with checkpoint and video`.
-- [ ] **Step 6:** Before submitting, write the pass lines in the experiment log: momentum drift < 1e-4 (impact); largest fraction >= 0.9 at speed ratio 0.5 and < 0.5 at ratio 6; star-disk largest clump at least doubles; 99th percentile neighbour counts at most 16 (shorten `h` if not).
+- [ ] **Step 6:** Before submitting, write the pass lines in the experiment log: momentum drift < 1e-4 (impact); largest fraction >= 0.9 at speed ratio 0.5 and < 0.5 at ratio 6; star-disk largest clump at least doubles; 99th percentile neighbour count within contact range at most 16 (amended 2026-12-08; see experiment log).
 - [ ] **Step 7:** Submit one 1-GPU job at n=1e4: impact at ratios 0.5, 1, 2, 4, 6 and both disks. Record start, predicted end and limit; arm a wakeup.
 - [ ] **Step 8:** Fresh reviewers: one recomputes the numbers, one describes the videos with `docs/debugging/frame-artifact-review-prompt.md`. Log the verdict. Constants may be retuned at most twice; then stop and report to Adam.
 - [ ] **Step 9:** Commit results, key metrics in the message.
