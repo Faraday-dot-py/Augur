@@ -98,11 +98,12 @@ def gas_acc(pos, vel, mass, i, j, p):
     return torch.zeros_like(pos).index_add_(0, i, term[:, None] * grad)
 
 
-def drag_acc(pos, vel, mass, i, j, p):
+def drag_acc(pos, vel, i, j, p):
     r, n = separation(pos, i, j)
     q = (1 - r / p.h).clamp_min(0)
-    force = (-p.drag * q ** 3 * ((vel[i] - vel[j]) * n).sum(-1))[:, None] * n
-    return torch.zeros_like(pos).index_add_(0, i, force / mass[i][:, None])
+    # an acceleration for timestep stability; momentum holds because gas and solids share one mass
+    acc = (-p.drag * q ** 3 * ((vel[i] - vel[j]) * n).sum(-1))[:, None] * n
+    return torch.zeros_like(pos).index_add_(0, i, acc)
 
 
 @torch.no_grad()
@@ -119,5 +120,5 @@ def accelerations(pos, vel, mass, typ, alive, p: Params):
         "central": central_gravity(pos, mass, typ, alive, p),
         "contact": contact_acc(pos, vel, i[solid], j[solid], p),
         "gas": gas_acc(pos, vel, mass, i[gas], j[gas], p),
-        "drag": drag_acc(pos, vel, mass, i[mixed], j[mixed], p),
+        "drag": drag_acc(pos, vel, i[mixed], j[mixed], p),
     }

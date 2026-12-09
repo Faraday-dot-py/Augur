@@ -1,3 +1,5 @@
+import math
+
 import pytest
 import torch
 
@@ -98,9 +100,47 @@ def test_gas_pushes_apart():
 
 
 def test_drag_opposes_approach():
-    a = forces(pair(0.75, (1, 0), vel=((2.0, 0.0), (0.0, 0.0)), mass=(0.5, 2.0)))["drag"]
-    assert a[0, 0].item() == pytest.approx(-0.125 * 2.0 / 0.5)
-    assert a[1, 0].item() == pytest.approx(0.125 * 2.0 / 2.0)
+    a = forces(pair(0.75, (1, 0), vel=((2.0, 0.0), (0.0, 0.0)), mass=(0.5, 0.5)))["drag"]
+    assert a[0].tolist() == pytest.approx([-0.25, 0.0])
+    assert a[1].tolist() == pytest.approx([0.25, 0.0])
+
+
+def test_light_gravity_unequal_masses():
+    a = forces(pair(2.0, (0, 1), mass=(3.0, 5.0)))["gravity"]
+    assert a[0, 0].item() == pytest.approx(5.0 * 2.0 / 4.25 ** 1.5)
+    assert a[1, 0].item() == pytest.approx(-3.0 * 2.0 / 4.25 ** 1.5)
+
+
+@pytest.mark.parametrize("r, speed, expected", [
+    (0.4, 3.0, -200.0 - 30.0),
+    (0.4, -3.0, -200.0 + 30.0),
+    (0.55, 3.0, 20.0 - 30.0),
+    (0.55, -3.0, 20.0 + 30.0),
+])
+def test_contact_damping(r, speed, expected):
+    a = forces(pair(r, (0, 0), vel=((speed, 0.0), (0.0, 0.0))))["contact"]
+    assert a[0, 0].item() == pytest.approx(expected)
+    assert a[1, 0].item() == pytest.approx(-expected)
+
+
+@pytest.mark.parametrize("speed", [0.0, 2.0, -2.0])
+def test_gas_pressure_and_viscosity(speed):
+    r, h, m, sound, viscosity = 0.5, 1.5, 0.4, 2.0, 3.0
+    a = forces(pair(r, (1, 1), vel=((speed, 0.0), (0.0, 0.0)), mass=(m, m)),
+               Params(sound=sound, viscosity=viscosity))["gas"]
+    norm = 10 / (math.pi * h ** 2)
+    rho = m * norm * (1 + (1 - r / h) ** 3)
+    visc = viscosity * max(0.0, speed * r) / (r ** 2 + 0.01 * h ** 2) / rho
+    slope = 3 * norm / h * (1 - r / h) ** 2
+    expected = -m * (2 * sound ** 2 / rho + visc) * slope
+    assert a[0, 0].item() == pytest.approx(expected)
+    assert a[1, 0].item() == pytest.approx(-expected)
+
+
+def test_central_central_counted_once():
+    a = forces(pair(7.0, (2, 3), mass=(1000.0, 500.0)))["central"]
+    assert a[0, 0].item() == pytest.approx(500.0 / 25.0)
+    assert a[1, 0].item() == pytest.approx(-1000.0 / 25.0)
 
 
 @pytest.mark.parametrize("kind", [0, 1, 2, 3])
