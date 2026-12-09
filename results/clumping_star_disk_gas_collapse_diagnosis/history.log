@@ -1,0 +1,70 @@
+[2026-12-08T21:01:11] START per-frame gas statistics
+[2026-12-08T21:01:11] tick 0 t=0: gas 5000 n_gas mean 1.1 p99 4 max 8 rho max 0.03 median 0.015 gas with n_gas>100: 0 r_star median 94.7
+[2026-12-08T21:01:11] tick 300 t=30: gas 5000 n_gas mean 1.0 p99 6 max 7 rho max 0.06 median 0.015 gas with n_gas>100: 0 r_star median 94.6
+[2026-12-08T21:01:11] tick 600 t=60: gas 5000 n_gas mean 1.7 p99 6 max 7 rho max 0.06 median 0.014 gas with n_gas>100: 0 r_star median 94.7
+[2026-12-08T21:01:11] tick 900 t=90: gas 5000 n_gas mean 2.1 p99 6 max 7 rho max 0.06 median 0.014 gas with n_gas>100: 0 r_star median 95.4
+[2026-12-08T21:01:11] tick 1200 t=120: gas 5000 n_gas mean 2.4 p99 7 max 9 rho max 0.07 median 0.014 gas with n_gas>100: 0 r_star median 96.3
+[2026-12-08T21:01:11] tick 1500 t=150: gas 5000 n_gas mean 2.5 p99 7 max 9 rho max 0.07 median 0.014 gas with n_gas>100: 0 r_star median 97.5
+[2026-12-08T21:01:11] tick 1800 t=180: gas 5000 n_gas mean 2.6 p99 7 max 9 rho max 0.07 median 0.014 gas with n_gas>100: 0 r_star median 98.9
+[2026-12-08T21:01:11] tick 2100 t=210: gas 5000 n_gas mean 2.6 p99 8 max 11 rho max 0.07 median 0.014 gas with n_gas>100: 0 r_star median 100.2
+[2026-12-08T21:01:11] tick 2400 t=240: gas 5000 n_gas mean 2.9 p99 13 max 17 rho max 0.07 median 0.014 gas with n_gas>100: 0 r_star median 101.3
+[2026-12-08T21:01:11] tick 2700 t=270: gas 5000 n_gas mean 3.1 p99 15 max 18 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 102.8
+[2026-12-08T21:01:11] tick 3000 t=300: gas 5000 n_gas mean 3.4 p99 18 max 20 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 106.5
+[2026-12-08T21:01:11] tick 3300 t=330: gas 5000 n_gas mean 3.1 p99 18 max 20 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 117.5
+[2026-12-08T21:01:11] tick 3600 t=360: gas 5000 n_gas mean 3.2 p99 18 max 20 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 120.5
+[2026-12-08T21:01:11] tick 3900 t=390: gas 5000 n_gas mean 3.3 p99 18 max 21 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 113.9
+[2026-12-08T21:01:11] tick 4200 t=420: gas 5000 n_gas mean 3.4 p99 18 max 21 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 105.0
+[2026-12-08T21:01:11] tick 4500 t=450: gas 5000 n_gas mean 3.5 p99 20 max 22 rho max 0.08 median 0.014 gas with n_gas>100: 0 r_star median 101.4
+[2026-12-08T21:01:11] tick 4800 t=480: gas 5000 n_gas mean 4.3 p99 23 max 26 rho max 0.09 median 0.014 gas with n_gas>100: 0 r_star median 110.1
+[2026-12-08T21:01:11] tick 5100 t=510: gas 5000 n_gas mean 5.5 p99 32 max 36 rho max 0.10 median 0.015 gas with n_gas>100: 0 r_star median 106.2
+[2026-12-08T21:01:11] tick 5400 t=540: gas 5000 n_gas mean 5.9 p99 34 max 37 rho max 0.21 median 0.015 gas with n_gas>100: 0 r_star median 99.1
+[2026-12-08T21:01:11] tick 5700 t=570: gas 5000 n_gas mean 5.4 p99 30 max 33 rho max 0.37 median 0.015 gas with n_gas>100: 0 r_star median 98.9
+[2026-12-08T21:01:11] tick 6000 t=600: gas 5000 n_gas mean 5.8 p99 29 max 40 rho max 0.53 median 0.015 gas with n_gas>100: 0 r_star median 100.7
+[2026-12-08T21:01:11] tick 6300 t=630: gas 5000 n_gas mean 7.2 p99 34 max 48 rho max 0.71 median 0.016 gas with n_gas>100: 0 r_star median 99.6
+[2026-12-08T21:01:11] tick 6600 t=660: gas 5000 n_gas mean 8.1 p99 58 max 61 rho max 0.88 median 0.016 gas with n_gas>100: 0 r_star median 98.6
+[2026-12-08T21:01:11] tick 6900 t=690: gas 5000 n_gas mean 9.2 p99 71 max 72 rho max 1.06 median 0.016 gas with n_gas>100: 0 r_star median 97.5
+[2026-12-08T21:01:11] tick 7200 t=720: gas 5000 n_gas mean 10.3 p99 83 max 85 rho max 1.24 median 0.017 gas with n_gas>100: 0 r_star median 96.8
+[2026-12-08T21:01:11] tick 7500 t=750: gas 5000 n_gas mean 11.4 p99 95 max 96 rho max 1.40 median 0.019 gas with n_gas>100: 0 r_star median 102.0
+[2026-12-08T21:01:11] tick 7800 t=780: gas 5000 n_gas mean 12.8 p99 108 max 110 rho max 1.58 median 0.019 gas with n_gas>100: 109 r_star median 107.0
+[2026-12-08T21:01:11] tick 8100 t=810: gas 5000 n_gas mean 15.1 p99 121 max 126 rho max 1.77 median 0.020 gas with n_gas>100: 122 r_star median 106.7
+[2026-12-08T21:01:11] tick 8400 t=840: gas 5000 n_gas mean 18.6 p99 134 max 136 rho max 2.00 median 0.023 gas with n_gas>100: 252 r_star median 102.0
+[2026-12-08T21:01:11] tick 8700 t=870: gas 5000 n_gas mean 25.4 p99 180 max 194 rho max 2.27 median 0.024 gas with n_gas>100: 523 r_star median 94.9
+[2026-12-08T21:01:11] tick 9000 t=900: gas 5000 n_gas mean 170.1 p99 898 max 900 rho max 11.04 median 0.025 gas with n_gas>100: 1072 r_star median 89.6
+[2026-12-08T21:01:11] tick 9300 t=930: gas 5000 n_gas mean 390.4 p99 1381 max 1381 rho max 18.28 median 0.027 gas with n_gas>100: 1571 r_star median 90.5
+[2026-12-08T21:01:11] tick 9600 t=960: gas 5000 n_gas mean 494.9 p99 1557 max 1557 rho max 20.87 median 0.028 gas with n_gas>100: 1763 r_star median 97.3
+[2026-12-08T21:01:11] tick 9900 t=990: gas 5000 n_gas mean 560.2 p99 1656 max 1656 rho max 22.30 median 0.034 gas with n_gas>100: 1883 r_star median 102.9
+[2026-12-08T21:01:11] tick 10200 t=1020: gas 5000 n_gas mean 602.9 p99 1717 max 1717 rho max 23.21 median 0.037 gas with n_gas>100: 1961 r_star median 103.1
+[2026-12-08T21:01:11] tick 10500 t=1050: gas 5000 n_gas mean 635.1 p99 1761 max 1761 rho max 23.85 median 0.042 gas with n_gas>100: 2021 r_star median 97.3
+[2026-12-08T21:01:11] tick 10800 t=1080: gas 5000 n_gas mean 660.1 p99 1794 max 1794 rho max 24.30 median 0.047 gas with n_gas>100: 2069 r_star median 88.9
+[2026-12-08T21:01:11] tick 11100 t=1110: gas 5000 n_gas mean 687.1 p99 1830 max 1830 rho max 24.82 median 0.051 gas with n_gas>100: 2119 r_star median 87.2
+[2026-12-08T21:01:11] tick 11400 t=1140: gas 5000 n_gas mean 714.7 p99 1864 max 1864 rho max 25.32 median 0.052 gas with n_gas>100: 2168 r_star median 94.6
+[2026-12-08T21:01:11] tick 11700 t=1170: gas 5000 n_gas mean 734.1 p99 1888 max 1888 rho max 25.69 median 0.053 gas with n_gas>100: 2204 r_star median 102.2
+[2026-12-08T21:01:11] tick 12000 t=1200: gas 5000 n_gas mean 755.5 p99 1914 max 1914 rho max 26.08 median 0.055 gas with n_gas>100: 2243 r_star median 104.8
+[2026-12-08T21:01:11] core members (n_gas>100 at tick 12000): 2243
+[2026-12-08T21:01:11] first frame with n_gas>100 per member: min 7590 median 9030.0 max 12000; never 0
+[2026-12-08T21:01:11] join-tick histogram 7590:109 7810:11 8031:10 8251:175 8472:198 8692:294 8913:543 9133:259 9354:150 9574:90 9795:67 10015:59 10236:43 10456:39 10677:35 10897:37 11118:34 11338:32 11559:28 11779:30
+[2026-12-08T21:01:11] initial radius members: min 60.1 median 95.0 max 120.0; all gas 60.0-120.0
+[2026-12-08T21:01:11] initial azimuth of members: mean resultant length 0.076 (0 spread, 1 same angle)
+[2026-12-08T21:01:11] final core centre [ 29.701096 -99.23514 ] radius from star 104.8
+[2026-12-08T21:01:11] tick 0: member median centre [ 5.4 15.2] r_star 16.1 median/90pct radius about centre 91.78/120.97 velocity dispersion median 3.398 90pct 4.061
+[2026-12-08T21:01:11] tick 600: member median centre [-15.6  -0.3] r_star 15.9 median/90pct radius about centre 91.40/124.48 velocity dispersion median 3.386 90pct 4.188
+[2026-12-08T21:01:11] tick 1200: member median centre [14.5 -4.6] r_star 15.4 median/90pct radius about centre 97.38/131.68 velocity dispersion median 3.334 90pct 4.183
+[2026-12-08T21:01:11] tick 1800: member median centre [ 4.9 22.9] r_star 23.3 median/90pct radius about centre 95.93/151.63 velocity dispersion median 3.306 90pct 4.689
+[2026-12-08T21:01:11] tick 2400: member median centre [-29.8  20.5] r_star 36.0 median/90pct radius about centre 91.00/167.57 velocity dispersion median 3.169 90pct 5.336
+[2026-12-08T21:01:11] tick 3000: member median centre [-34.2 -34.6] r_star 50.3 median/90pct radius about centre 76.74/172.81 velocity dispersion median 3.099 90pct 5.746
+[2026-12-08T21:01:11] tick 3600: member median centre [60.4 -6.8] r_star 61.6 median/90pct radius about centre 83.58/202.10 velocity dispersion median 2.388 90pct 5.537
+[2026-12-08T21:01:11] tick 4200: member median centre [17.7 63.7] r_star 65.6 median/90pct radius about centre 68.99/189.02 velocity dispersion median 2.690 90pct 6.652
+[2026-12-08T21:01:11] tick 4800: member median centre [-79.4  -4.8] r_star 80.2 median/90pct radius about centre 51.25/196.56 velocity dispersion median 1.927 90pct 6.954
+[2026-12-08T21:01:11] tick 5400: member median centre [ 44.8 -58.4] r_star 77.8 median/90pct radius about centre 33.40/213.49 velocity dispersion median 1.393 90pct 7.774
+[2026-12-08T21:01:11] tick 6000: member median centre [-22.4  77. ] r_star 83.9 median/90pct radius about centre 15.85/118.24 velocity dispersion median 0.579 90pct 7.605
+[2026-12-08T21:01:11] tick 6600: member median centre [-55.6 -69. ] r_star 90.5 median/90pct radius about centre 12.44/103.40 velocity dispersion median 0.461 90pct 7.115
+[2026-12-08T21:01:11] tick 7200: member median centre [84.5  7.3] r_star 88.3 median/90pct radius about centre 11.06/95.21 velocity dispersion median 0.422 90pct 6.684
+[2026-12-08T21:01:11] tick 7800: member median centre [-57.7  76.1] r_star 98.9 median/90pct radius about centre 10.15/101.45 velocity dispersion median 0.326 90pct 6.503
+[2026-12-08T21:01:11] tick 8400: member median centre [-49.1 -78.9] r_star 95.0 median/90pct radius about centre 8.56/94.98 velocity dispersion median 0.235 90pct 5.083
+[2026-12-08T21:01:11] tick 9000: member median centre [82.2 15.9] r_star 89.5 median/90pct radius about centre 5.58/89.49 velocity dispersion median 0.438 90pct 4.321
+[2026-12-08T21:01:11] tick 9600: member median centre [-80.4  45. ] r_star 97.2 median/90pct radius about centre 0.03/97.25 velocity dispersion median 0.003 90pct 3.460
+[2026-12-08T21:01:11] tick 10200: member median centre [-15.8 -99.4] r_star 103.1 median/90pct radius about centre 0.02/103.12 velocity dispersion median 0.004 90pct 3.253
+[2026-12-08T21:01:11] tick 10800: member median centre [76.3 35.2] r_star 88.9 median/90pct radius about centre 0.02/88.87 velocity dispersion median 0.001 90pct 3.820
+[2026-12-08T21:01:11] tick 11400: member median centre [-90.9   7. ] r_star 94.6 median/90pct radius about centre 0.02/94.58 velocity dispersion median 0.001 90pct 3.527
+[2026-12-08T21:01:11] tick 12000: member median centre [ 29.7 -99.2] r_star 104.8 median/90pct radius about centre 0.02/104.81 velocity dispersion median 0.003 90pct 3.389
+[2026-12-08T21:01:11] DONE

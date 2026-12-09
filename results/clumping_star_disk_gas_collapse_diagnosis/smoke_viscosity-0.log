@@ -1,0 +1,7 @@
+[2026-12-08T21:14:47] cutout from frame tick 8910: 2058 particles, gas 1255, solids 802
+[2026-12-08T21:14:48] one accelerations call 0.727 s; estimate per variant at 20 substeps 36.4 min
+[2026-12-08T21:14:48] START viscosity-0
+[2026-12-08T21:14:48] viscosity-0 tick 0 max gas neighbours 487 gas with >100 700
+[2026-12-08T21:21:31] viscosity-0 tick 30 max gas neighbours 667 gas with >100 732
+[2026-12-08T21:30:18] viscosity-0 tick 60 max gas neighbours 850 gas with >100 821
+[2026-12-08T21:38:35] viscosity-0 tick 90 max gas neighbours 960 gas with >100 926

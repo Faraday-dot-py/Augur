@@ -1,0 +1,13 @@
+[2026-12-08T21:14:47] cutout from frame tick 8910: 2058 particles, gas 1255, solids 802
+[2026-12-08T21:14:48] one accelerations call 0.699 s; estimate per variant at 20 substeps 34.9 min
+[2026-12-08T21:14:48] START eps-at-h
+[2026-12-08T21:14:48] eps-at-h tick 0 max gas neighbours 487 gas with >100 700
+[2026-12-08T21:20:38] eps-at-h tick 30 max gas neighbours 306 gas with >100 748
+[2026-12-08T21:26:17] eps-at-h tick 60 max gas neighbours 249 gas with >100 690
+[2026-12-08T21:32:00] eps-at-h tick 90 max gas neighbours 220 gas with >100 626
+[2026-12-08T21:36:45] eps-at-h tick 120 max gas neighbours 201 gas with >100 571
+[2026-12-08T21:40:29] eps-at-h tick 150 max gas neighbours 186 gas with >100 509
+[2026-12-08T21:40:29] DONE eps-at-h
+[2026-12-08T21:40:29] SUMMARY max gas neighbours / gas with >100 neighbours by tick
+[2026-12-08T21:40:29] eps-at-h: 0:487/700 150:186/509
+[2026-12-08T21:40:29] FINISHED

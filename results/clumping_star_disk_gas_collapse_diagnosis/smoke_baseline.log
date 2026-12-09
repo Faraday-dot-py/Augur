@@ -1,0 +1,7 @@
+[2026-12-08T21:14:47] cutout from frame tick 8910: 2058 particles, gas 1255, solids 802
+[2026-12-08T21:14:48] one accelerations call 0.661 s; estimate per variant at 20 substeps 33.0 min
+[2026-12-08T21:14:48] START baseline
+[2026-12-08T21:14:48] baseline tick 0 max gas neighbours 487 gas with >100 700
+[2026-12-08T21:21:28] baseline tick 30 max gas neighbours 633 gas with >100 744
+[2026-12-08T21:29:54] baseline tick 60 max gas neighbours 825 gas with >100 795
+[2026-12-08T21:38:06] baseline tick 90 max gas neighbours 945 gas with >100 914

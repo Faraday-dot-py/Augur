@@ -1,0 +1,13 @@
+[2026-12-08T21:14:47] cutout from frame tick 8910: 2058 particles, gas 1255, solids 802
+[2026-12-08T21:14:48] one accelerations call 0.716 s; estimate per variant at 20 substeps 35.8 min
+[2026-12-08T21:14:48] START sound-3
+[2026-12-08T21:14:48] sound-3 tick 0 max gas neighbours 487 gas with >100 700
+[2026-12-08T21:19:50] sound-3 tick 30 max gas neighbours 47 gas with >100 0
+[2026-12-08T21:23:59] sound-3 tick 60 max gas neighbours 40 gas with >100 0
+[2026-12-08T21:29:00] sound-3 tick 90 max gas neighbours 39 gas with >100 0
+[2026-12-08T21:33:19] sound-3 tick 120 max gas neighbours 39 gas with >100 0
+[2026-12-08T21:37:18] sound-3 tick 150 max gas neighbours 39 gas with >100 0
+[2026-12-08T21:37:18] DONE sound-3
+[2026-12-08T21:37:18] SUMMARY max gas neighbours / gas with >100 neighbours by tick
+[2026-12-08T21:37:18] sound-3: 0:487/700 150:39/0
+[2026-12-08T21:37:18] FINISHED
