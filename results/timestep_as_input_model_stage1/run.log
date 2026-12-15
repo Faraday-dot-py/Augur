@@ -1,0 +1,20 @@
+/home/adamwebb/augur_timestep_truth/train_dt0.05_seed4738.pt 22s
+/home/adamwebb/augur_timestep_truth/train_dt0.1_seed4738.pt 22s
+/home/adamwebb/augur_timestep_truth/train_dt0.2_seed4738.pt 22s
+/home/adamwebb/augur_timestep_truth/eval_dt0.05_seed9100.pt 2s
+/home/adamwebb/augur_timestep_truth/eval_dt0.05_seed9200.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.05_seed9300.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.1_seed9100.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.1_seed9200.pt 2s
+/home/adamwebb/augur_timestep_truth/eval_dt0.1_seed9300.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.2_seed9100.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.2_seed9200.pt 2s
+/home/adamwebb/augur_timestep_truth/eval_dt0.2_seed9300.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.075_seed9100.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.075_seed9200.pt 1s
+/home/adamwebb/augur_timestep_truth/eval_dt0.075_seed9300.pt 1s
+GEN DONE
+frozen dt0.05 {"9100": [0.01199, 0.04197], "9200": [0.01261, 0.04353], "9300": [0.01339, 0.0483]}
+frozen dt0.1 {"9100": [0.03716, 0.0143], "9200": [0.04009, 0.01405], "9300": [0.04862, 0.01534]}
+frozen dt0.2 {"9100": [0.6167, 0.54015], "9200": [0.60017, 0.55363], "9300": [0.88376, 0.55987]}
+frozen dt0.075 {"9100": [0.02165, 0.0376], "9200": [0.02271, 0.04357], "9300": [0.02498, 0.04654]}
